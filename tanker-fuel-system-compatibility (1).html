@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Совместимость топлива с судовой топливной системой</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+      background: #f3f5f8;
+      color: #161b22;
+      line-height: 1.45;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: #0b57d0;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .lead { margin: 0 0 14px; color: #475467; font-size: 0.92rem; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dfe4ec;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .preset {
+      flex: 1 1 190px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #c9d1d9;
+      background: #f6f8fa;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #161b22;
+    }
+    .preset.active {
+      background: #0b57d0;
+      border-color: #0b57d0;
+      color: #fff;
+    }
+    .verdict {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 10px;
+    }
+    .verdict.ok { background: #e7f6ec; color: #067647; border: 1px solid #a6f4c5; }
+    .verdict.warn { background: #fffaeb; color: #b54708; border: 1px solid #fedf89; }
+    .verdict.bad { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+    svg#sysDiagram {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #f8fafc;
+      border: 1px solid #e4e7ec;
+      border-radius: 10px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .param {
+      margin-bottom: 9px;
+    }
+    .param label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #0b57d0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #eaecf0;
+      text-align: left;
+      vertical-align: top;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .pill.ok { background: #e7f6ec; color: #067647; }
+    .pill.warn { background: #fffaeb; color: #b54708; }
+    .pill.bad { background: #fef3f2; color: #b42318; }
+    .hint { font-size: 0.78rem; color: #667085; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <a class="back" href="./index.html">← Оглавление</a>
+  <h1>Проверка совместимости топлива с топливной системой танкера</h1>
+  <p class="lead">Схема для старшего механика и техслужбы: проверяет каждый узел магистрали от танка хранения до форсунок главного двигателя (по логике ISO 8217:2024 и программ мониторинга FOBAS / VeriFuel / Viswa Lab).</p>
+
+  <div class="card">
+    <div class="presets">
+      <button type="button" class="preset active" data-preset="vlsfo_ok">VLSFO 0,50% — норма</button>
+      <button type="button" class="preset" data-preset="commingle_risk">Смешение (риск осадка)</button>
+      <button type="button" class="preset" data-preset="catfines_high">Высокие Al+Si (абразив)</button>
+      <button type="button" class="preset" data-preset="dma_eca">DMA 0,10% — зона ECA</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="verdictBox" class="verdict ok"></div>
+    <svg id="sysDiagram" viewBox="0 0 880 220" role="img" aria-label="Схема судовой топливной системы">
+      <line x1="120" y1="108" x2="770" y2="108" stroke="#94a3b8" stroke-width="5"></line>
+      <g id="nodesLayer"></g>
+    </svg>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <strong>Паспорт принимаемого топлива (BDN / лаборатория)</strong>
+      <div class="param" style="margin-top:8px;">
+        <label><span>Вязкость при 50 °C</span><span id="lblVisc">140 сСт</span></label>
+        <input id="visc50" type="range" min="2" max="500" step="2" value="140">
+      </div>
+      <div class="param">
+        <label><span>Плотность при 15 °C</span><span id="lblDens">945 кг/м³</span></label>
+        <input id="dens15" type="range" min="820" max="1010" step="1" value="945">
+      </div>
+      <div class="param">
+        <label><span>Сера (S)</span><span id="lblSulfur">0,46 %</span></label>
+        <input id="sulfur" type="range" min="0.05" max="3.50" step="0.01" value="0.46">
+      </div>
+      <div class="param">
+        <label><span>Катализаторные частицы (Al + Si)</span><span id="lblCat">24 мг/кг</span></label>
+        <input id="catFines" type="range" min="0" max="90" step="1" value="24">
+      </div>
+      <div class="param">
+        <label><span>Вода</span><span id="lblWater">0,15 %</span></label>
+        <input id="water" type="range" min="0" max="1.2" step="0.05" value="0.15">
+      </div>
+      <div class="param">
+        <label><span>Температура вспышки</span><span id="lblFlash">72 °C</span></label>
+        <input id="flash" type="range" min="52" max="110" step="1" value="72">
+      </div>
+      <div class="param">
+        <label><span>Осадок TSP / TSE (ISO 10307)</span><span id="lblSed">0,04 %</span></label>
+        <input id="sediment" type="range" min="0" max="0.25" step="0.01" value="0.04">
+      </div>
+      <div class="param">
+        <label><span>Пятно совместимости ASTM D4740</span><span id="lblSpot">Балл 1</span></label>
+        <input id="spot" type="range" min="1" max="5" step="1" value="1">
+      </div>
+      <div class="param">
+        <label><span>Температура застывания (Pour Point)</span><span id="lblPour">12 °C</span></label>
+        <input id="pour" type="range" min="-24" max="36" step="1" value="12">
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Настройки топливной системы судна</strong>
+      <div class="param" style="margin-top:8px;">
+        <label><span>Температура в танке хранения</span><span id="lblTankTemp">34 °C</span></label>
+        <input id="tankTemp" type="range" min="-5" max="55" step="1" value="34">
+      </div>
+      <div class="param">
+        <label><span>Потолок подогревателя перед ГД</span><span id="lblMaxHeat">145 °C</span></label>
+        <input id="maxHeat" type="range" min="40" max="160" step="1" value="145">
+      </div>
+      <div class="param">
+        <label><span>Лимит серы на текущем участке</span><span id="lblSReq">0,50 % (открытое море)</span></label>
+        <input id="sMode" type="range" min="0" max="2" step="1" value="1">
+      </div>
+      <div class="param">
+        <label><span>Доля старого остатка в танке (смешение)</span><span id="lblBlend">20 %</span></label>
+        <input id="blendPct" type="range" min="0" max="70" step="5" value="20">
+      </div>
+      <p class="hint">Режим серы: 0 — зона ECA (до 0,10% S), 1 — открытое море без скруббера (до 0,50% S), 2 — судно со скруббером (до 3,50% S).</p>
+      <p class="hint">При смешении партий (доля остатка &gt; 0%) критичны балл ASTM D4740 и осадок TSE/TSP. На парафинистых VLSFO spot-тест дополняют горячей фильтрацией по ISO 10307.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Диагностика по узлам топливной системы</strong>
+    <table>
+      <thead>
+        <tr>
+          <th>Узел системы</th>
+          <th>Статус</th>
+          <th>Что происходит и что делать механику</th>
+        </tr>
+      </thead>
+      <tbody id="diagBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const PRESETS = {
+      vlsfo_ok: { visc50: 140, dens15: 945, sulfur: 0.46, catFines: 24, water: 0.15, flash: 72, sediment: 0.04, spot: 1, pour: 12, tankTemp: 34, maxHeat: 145, sMode: 1, blendPct: 20 },
+      commingle_risk: { visc50: 185, dens15: 968, sulfur: 0.48, catFines: 35, water: 0.30, flash: 68, sediment: 0.14, spot: 4, pour: 18, tankTemp: 32, maxHeat: 145, sMode: 1, blendPct: 45 },
+      catfines_high: { visc50: 290, dens15: 982, sulfur: 0.49, catFines: 76, water: 0.25, flash: 70, sediment: 0.07, spot: 2, pour: 15, tankTemp: 36, maxHeat: 145, sMode: 1, blendPct: 10 },
+      dma_eca: { visc50: 4, dens15: 848, sulfur: 0.08, catFines: 4, water: 0.05, flash: 64, sediment: 0.01, spot: 1, pour: -12, tankTemp: 15, maxHeat: 45, sMode: 0, blendPct: 0 }
+    };
+
+    const ids = ["visc50", "dens15", "sulfur", "catFines", "water", "flash", "sediment", "spot", "pour", "tankTemp", "maxHeat", "sMode", "blendPct"];
+    const el = {};
+    ids.forEach(id => { el[id] = document.getElementById(id); });
+
+    const fmt = (v, d = 2) => Number(v).toFixed(d).replace(".", ",");
+    const rank = st => (st === "bad" ? 2 : (st === "warn" ? 1 : 0));
+    const worst = (...arr) => arr.reduce((a, b) => (rank(b) > rank(a) ? b : a), "ok");
+
+    function evaluate() {
+      const visc = Number(el.visc50.value);
+      const dens = Number(el.dens15.value);
+      const sulf = Number(el.sulfur.value);
+      const cat = Number(el.catFines.value);
+      const wat = Number(el.water.value);
+      const fl = Number(el.flash.value);
+      const sed = Number(el.sediment.value);
+      const sp = Number(el.spot.value);
+      const pp = Number(el.pour.value);
+      const tTank = Number(el.tankTemp.value);
+      const tHeat = Number(el.maxHeat.value);
+      const sMode = Number(el.sMode.value);
+      const blend = Number(el.blendPct.value);
+
+      const sLimit = sMode === 0 ? 0.10 : (sMode === 1 ? 0.50 : 3.50);
+      const sText = sMode === 0 ? "0,10 % (ECA)" : (sMode === 1 ? "0,50 % (море)" : "3,50 % (скруббер)");
+
+      document.getElementById("lblVisc").textContent = `${visc} сСт`;
+      document.getElementById("lblDens").textContent = `${dens} кг/м³`;
+      document.getElementById("lblSulfur").textContent = `${fmt(sulf)} %`;
+      document.getElementById("lblCat").textContent = `${cat} мг/кг`;
+      document.getElementById("lblWater").textContent = `${fmt(wat)} %`;
+      document.getElementById("lblFlash").textContent = `${fl} °C`;
+      document.getElementById("lblSed").textContent = `${fmt(sed)} %`;
+      document.getElementById("lblSpot").textContent = `Балл ${sp}`;
+      document.getElementById("lblPour").textContent = `${pp} °C`;
+      document.getElementById("lblTankTemp").textContent = `${tTank} °C`;
+      document.getElementById("lblMaxHeat").textContent = `${tHeat} °C`;
+      document.getElementById("lblSReq").textContent = sText;
+      document.getElementById("lblBlend").textContent = `${blend} %`;
+
+      // 1. Танк хранения и смешение
+      let tankSt = "ok";
+      let tankMsg = `Запас до температуры застывания ${tTank - pp} °C.`;
+      if (fl < 60) {
+        tankSt = "bad";
+        tankMsg = `Вспышка ${fl} °C ниже минимума SOLAS (60 °C) — приём и подогрев запрещены.`;
+      } else if (tTank < pp + 5) {
+        tankSt = "bad";
+        tankMsg = `Температура в танке (${tTank} °C) слишком близка к Pour Point (${pp} °C) — риск потери прокачиваемости.`;
+      } else if (tTank < pp + 10) {
+        tankSt = "warn";
+        tankMsg = `Малый запас по холоду (${tTank - pp} °C) — держите подогрев танка включённым.`;
+      }
+      if (blend > 0 && (sp >= 3 || sed > 0.10)) {
+        tankSt = worst(tankSt, (sp >= 4 || sed > 0.12) ? "bad" : "warn");
+        tankMsg += ` При смешении с остатком (${blend}%) есть риск выпадения асфальтенов (пятно ${sp}, осадок ${fmt(sed)}%) — держать партии раздельно.`;
+      }
+
+      // 2. Перекачивающие насосы и фильтры грубой очистки
+      let pumpSt = "ok";
+      let pumpMsg = "Перепад давления на фильтрах в норме.";
+      if (sed > 0.10 || (blend > 0 && sp >= 4)) {
+        pumpSt = "bad";
+        pumpMsg = `Осадок ${fmt(sed)}% выше лимита ISO 10307 (0,10%) — быстрая забивка сеток и насосов.`;
+      } else if (sed > 0.06 || tTank < pp + 10) {
+        pumpSt = "warn";
+        pumpMsg = "Повышенный контроль перепада давления (ΔP) на фильтрах перед сепаратором.";
+      }
+
+      // 3. Сепаратор (плотность, вода, Al+Si)
+      let sepSt = "ok";
+      let sepMsg = "Гравитационная очистка устойчива.";
+      if (dens > 991 || wat > 0.50 || cat > 60) {
+        sepSt = "bad";
+        sepMsg = `Превышение порога (плотность ${dens} кг/м³, вода ${fmt(wat)}%, Al+Si ${cat} мг/кг) — потеря водяного затвора или проскок абразива.`;
+      } else if (dens > 980 || wat > 0.30 || cat > 40) {
+        sepSt = "warn";
+        sepMsg = "Снизить подачу через сепаратор и включить оба агрегата последовательно (purifier + clarifier).";
+      }
+
+      // 4. Подогреватель впрыска (требуемая температура для ~14 сСт на форсунках)
+      const reqTemp = visc <= 12 ? 25 : Math.min(155, Math.round(48 + Math.log(visc) * 16.5));
+      let heatSt = "ok";
+      let heatMsg = `Для впрыска нужно ~${reqTemp} °C (доступно до ${tHeat} °C).`;
+      if (visc > 380) {
+        heatSt = worst(heatSt, "warn");
+        heatMsg += " Вязкость выше типового уровня RMG 380.";
+      }
+      if (reqTemp > tHeat) {
+        heatSt = "bad";
+        heatMsg = `Не хватает мощности подогрева: требуется ~${reqTemp} °C при лимите системы ${tHeat} °C.`;
+      } else if (reqTemp > tHeat - 8) {
+        heatSt = worst(heatSt, "warn");
+        heatMsg = `Подогреватель работает почти на пределе (~${reqTemp} °C из ${tHeat} °C).`;
+      }
+
+      // 5. ТНВД и форсунки (Al+Si и смазка дистиллята)
+      let injSt = "ok";
+      let injMsg = "Износ плунжерных пар и распылителей в пределах нормы.";
+      if (cat > 60) {
+        injSt = "bad";
+        injMsg = `Критичные Al+Si (${cat} мг/кг > 60 мг/кг) — ускоренный абразивный износ ТНВД и цилиндровых втулок.`;
+      } else if (cat > 40) {
+        injSt = "warn";
+        injMsg = `Повышенные Al+Si (${cat} мг/кг) — ориентир на входе в двигатель не выше 15 мг/кг.`;
+      } else if (visc < 3) {
+        injSt = "warn";
+        injMsg = "Очень низкая вязкость — следите за охлаждением топлива и смазывающей способностью (WSD ≤ 520 мкм).";
+      }
+
+      // 6. Выхлоп и соответствие по сере
+      let exhSt = "ok";
+      let exhMsg = `Сера ${fmt(sulf)}% укладывается в лимит ${sText}.`;
+      if (sulf > sLimit) {
+        exhSt = "bad";
+        exhMsg = `Нарушение лимита серы: ${fmt(sulf)}% при допустимых ${sText}. Требуется переход на топливо с низкой серой.`;
+      } else if (sulf > sLimit - 0.03) {
+        exhSt = "warn";
+        exhMsg = `Сера ${fmt(sulf)}% вплотную к границе ${sText} — исключите подмешивание высокосернистого остатка.`;
+      }
+
+      const nodes = [
+        { title: "1. Танк", sub: "Хранение / смесь", st: tankSt, msg: tankMsg, x: 24 },
+        { title: "2. Фильтр", sub: "Насос подачи", st: pumpSt, msg: pumpMsg, x: 168 },
+        { title: "3. Сепаратор", sub: "H₂O / Al+Si", st: sepSt, msg: sepMsg, x: 312 },
+        { title: "4. Подогрев", sub: `~${reqTemp} °C`, st: heatSt, msg: heatMsg, x: 456 },
+        { title: "5. ТНВД / ГД", sub: "Форсунки", st: injSt, msg: injMsg, x: 600 },
+        { title: "6. Выхлоп", sub: `S ≤ ${fmt(sLimit)}%`, st: exhSt, msg: exhMsg, x: 744 }
+      ];
+
+      const overall = worst(...nodes.map(n => n.st));
+      const vBox = document.getElementById("verdictBox");
+      vBox.className = `verdict ${overall}`;
+      vBox.textContent = overall === "ok"
+        ? "СОВМЕСТИМО: топливо подходит для судовой системы при текущих настройках"
+        : (overall === "warn"
+            ? "ОГРАНИЧЕННО СОВМЕСТИМО: требуются меры механика (сегрегация, подогрев или двойная сепарация)"
+            : "НЕСОВМЕСТИМО / ОПАСНО: подачу в систему остановить до устранения причины");
+
+      const palette = {
+        ok: { fill: "#e7f6ec", stroke: "#059669", text: "#065f46", label: "Норма" },
+        warn: { fill: "#fffaeb", stroke: "#d97706", text: "#92400e", label: "Внимание" },
+        bad: { fill: "#fef3f2", stroke: "#dc2626", text: "#991b1b", label: "Риск" }
+      };
+
+      document.getElementById("nodesLayer").innerHTML = nodes.map(n => {
+        const c = palette[n.st];
+        return `<rect x="${n.x}" y="58" width="114" height="100" rx="12" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.4"/>` +
+               `<text x="${n.x + 57}" y="92" font-size="12" font-weight="700" fill="#101828" text-anchor="middle">${n.title}</text>` +
+               `<text x="${n.x + 57}" y="112" font-size="10.5" fill="#475467" text-anchor="middle">${n.sub}</text>` +
+               `<text x="${n.x + 57}" y="138" font-size="11" font-weight="700" fill="${c.text}" text-anchor="middle">${c.label}</text>`;
+      }).join("");
+
+      document.getElementById("diagBody").innerHTML = nodes.map(n => {
+        const c = palette[n.st];
+        return `<tr>` +
+               `<td><strong>${n.title}</strong> (${n.sub})</td>` +
+               `<td><span class="pill ${n.st}">${c.label}</span></td>` +
+               `<td>${n.msg}</td></tr>`;
+      }).join("");
+    }
+
+    ids.forEach(id => {
+      el[id].addEventListener("input", evaluate);
+      el[id].addEventListener("change", evaluate);
+    });
+
+    document.querySelectorAll(".preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const data = PRESETS[btn.dataset.preset];
+        Object.entries(data).forEach(([k, v]) => { el[k].value = v; });
+        evaluate();
+      });
+    });
+
+    evaluate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Танкерные маршруты TD / TC (Howe Robinson) и расчёт TCE</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+      background: #f3f5f8;
+      color: #161b22;
+      line-height: 1.45;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: #0b57d0;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    h1 { font-size: 1.38rem; margin: 0 0 6px; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: #101828; }
+    .lead { margin: 0 0 14px; color: #475467; font-size: 0.9rem; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dfe4ec;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px 14px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+      color: #24292f;
+    }
+    .val { color: #0b57d0; white-space: nowrap; }
+    select, button {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #c9d1d9;
+      background: #fff;
+      font-size: 0.9rem;
+      color: #161b22;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #0b57d0;
+      margin: 2px 0 6px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .btn {
+      width: auto;
+      flex: 1 1 180px;
+      cursor: pointer;
+      font-weight: 600;
+      background: #f6f8fa;
+    }
+    .btn.active {
+      background: #0b57d0;
+      border-color: #0b57d0;
+      color: #fff;
+    }
+    .bench-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid #e4e7ec;
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 0.82rem;
+    }
+    .bench-box span { display: block; color: #667085; font-size: 0.75rem; }
+    .bench-box strong { color: #101828; font-size: 0.94rem; }
+    .map-wrap {
+      background: #d8e7f6;
+      border: 1px solid #bfd2e8;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    svg#worldMap { display: block; width: 100%; height: auto; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: #344054;
+      margin-top: 8px;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid #e4e7ec;
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .kpi.highlight {
+      background: #eef4ff;
+      border-color: #b2ccff;
+    }
+    .kpi span { display: block; font-size: 0.76rem; color: #475467; }
+    .kpi strong { font-size: 1.05rem; color: #101828; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 8px;
+    }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #eaecf0;
+      text-align: left;
+    }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    .hint { font-size: 0.78rem; color: #667085; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <a class="back" href="./index.html">← Оглавление</a>
+  <h1>Танкерные маршруты TD / TC (Howe Robinson) и расчёт TCE</h1>
+  <p class="lead">Балластный подход считается от ближайшей позиции открытия судна до порта погрузки, а гружёное плечо задаётся по профессиональным бенчмаркам Howe Robinson Partners Daily Tanker Report (22 December 2026) с ценами бункера по хабам и EUA.</p>
+
+  <div class="card">
+    <h2>1. Позиция балласта и бенчмарк гружёного перехода (TD / TC)</h2>
+    <div class="row-3">
+      <div>
+        <div class="field-label"><span>Сегмент флота</span></div>
+        <select id="segmentFilter">
+          <option value="ALL">Все маршруты (Dirty + Clean)</option>
+          <option value="DIRTY">Dirty (VLCC / Suezmax / Aframax / Panamax)</option>
+          <option value="CLEAN">Clean (LR2 / LR1 / MR / Handy)</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label"><span>Гружёный маршрут (код TD / TC)</span></div>
+        <select id="routeSelect"></select>
+      </div>
+      <div>
+        <div class="field-label"><span>Бункерный хаб (Howe Robinson, 22.12.2026)</span></div>
+        <select id="hubSelect"></select>
+      </div>
+    </div>
+    <div class="bench-box" id="benchBox"></div>
+    <div class="btn-group">
+      <button type="button" class="btn active" id="btnEco">ECO-тоннаж</button>
+      <button type="button" class="btn" id="btnNonEco">Non-ECO тоннаж</button>
+      <button type="button" class="btn" id="btnPlay">▶ Анимация перехода</button>
+    </div>
+    <div class="map-wrap">
+      <svg id="worldMap" viewBox="0 0 900 400" role="img" aria-label="Карта маршрута TD / TC">
+        <rect x="0" y="0" width="900" height="400" fill="#d8e7f6"></rect>
+        <g stroke="#c2d6eb" stroke-width="1">
+          <line x1="0" y1="100" x2="900" y2="100"></line>
+          <line x1="0" y1="200" x2="900" y2="200"></line>
+          <line x1="0" y1="300" x2="900" y2="300"></line>
+          <line x1="150" y1="0" x2="150" y2="400"></line>
+          <line x1="300" y1="0" x2="300" y2="400"></line>
+          <line x1="450" y1="0" x2="450" y2="400"></line>
+          <line x1="600" y1="0" x2="600" y2="400"></line>
+          <line x1="750" y1="0" x2="750" y2="400"></line>
+        </g>
+        <polygon points="435,58 522,48 544,94 446,106" fill="rgba(16,185,129,0.22)" stroke="#059669" stroke-dasharray="4,3"></polygon>
+        <text x="488" y="64" font-size="9" fill="#065f46" font-weight="700" text-anchor="middle">ECA</text>
+        <polygon points="150,88 268,88 260,148 145,142" fill="rgba(16,185,129,0.16)" stroke="#059669" stroke-dasharray="4,3"></polygon>
+        <text x="206" y="102" font-size="9" fill="#065f46" font-weight="700" text-anchor="middle">ECA США</text>
+        <g fill="#e6e2d5" stroke="#b9b29d" stroke-width="1">
+          <polygon points="55,45 258,40 268,90 235,136 195,162 175,188 156,184 144,148 96,115 62,84"></polygon>
+          <polygon points="212,194 272,208 306,248 286,312 254,368 232,362 226,298 204,238"></polygon>
+          <polygon points="424,60 472,44 544,42 554,100 514,112 488,124 456,120 426,114"></polygon>
+          <polygon points="418,130 496,128 548,152 574,206 546,286 504,336 478,332 456,270 434,216 404,186"></polygon>
+          <polygon points="544,42 824,50 848,118 794,156 748,180 704,208 672,180 622,188 574,166 540,142 538,104"></polygon>
+          <polygon points="794,108 816,100 820,130 798,136"></polygon>
+          <polygon points="694,218 776,216 780,232 696,234"></polygon>
+          <polygon points="736,262 834,260 846,320 798,338 734,318"></polygon>
+        </g>
+        <g id="routeLayer"></g>
+        <g id="portsLayer"></g>
+        <g id="vesselMarker"></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#2563eb"></i>Балластный подход (ближайшая позиция)</span>
+      <span><i class="dot" style="background:#d97706"></i>Гружёное плечо TD / TC (вне ECA)</span>
+      <span><i class="dot" style="background:#059669"></i>Гружёное плечо TD / TC (в зоне ECA)</span>
+    </div>
+    <div style="margin-top:8px;">
+      <div class="field-label">
+        <span>Позиция танкера на рейсе</span>
+        <span class="val" id="lblProgress">45%</span>
+      </div>
+      <input id="progressSlider" type="range" min="0" max="100" step="1" value="45">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Дистанции, скорости, Sea margin и стоянки</h2>
+    <div class="row-2">
+      <div>
+        <div class="field-label"><span>Балластный подход (nm)</span><span class="val" id="lblBallastNm"></span></div>
+        <input id="ballastNm" type="range" min="0" max="5000" step="50" value="450">
+      </div>
+      <div>
+        <div class="field-label"><span>Гружёный переход TD/TC (nm)</span><span class="val" id="lblLadenNm"></span></div>
+        <input id="ladenNm" type="range" min="150" max="12500" step="50" value="1650">
+      </div>
+      <div>
+        <div class="field-label"><span>Участок в зоне ECA (nm)</span><span class="val" id="lblEcaNm"></span></div>
+        <input id="ecaNm" type="range" min="0" max="3000" step="25" value="0">
+      </div>
+      <div>
+        <div class="field-label"><span>Погодный запас (Sea margin)</span><span class="val" id="lblMargin"></span></div>
+        <input id="seaMarginPct" type="range" min="0" max="25" step="0.5" value="5">
+      </div>
+      <div>
+        <div class="field-label"><span>Скорость в балласте (узлы)</span><span class="val" id="lblBallastSpd"></span></div>
+        <input id="ballastSpd" type="range" min="9" max="16" step="0.5" value="13">
+      </div>
+      <div>
+        <div class="field-label"><span>Скорость с грузом (узлы)</span><span class="val" id="lblLadenSpd"></span></div>
+        <input id="ladenSpd" type="range" min="9" max="15.5" step="0.5" value="12">
+      </div>
+      <div>
+        <div class="field-label"><span>Стоянка под погрузкой (сут.)</span><span class="val" id="lblLoadDays"></span></div>
+        <input id="loadDays" type="range" min="0.5" max="10" step="0.5" value="3">
+      </div>
+      <div>
+        <div class="field-label"><span>Стоянка под выгрузкой (сут.)</span><span class="val" id="lblDischDays"></span></div>
+        <input id="dischDays" type="range" min="0.5" max="10" step="0.5" value="4">
+      </div>
+      <div>
+        <div class="field-label"><span>Ожидание на якоре / канале (сут.)</span><span class="val" id="lblWaitDays"></span></div>
+        <input id="waitDays" type="range" min="0" max="12" step="0.5" value="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Нормы расхода, цены бункера и EU ETS</h2>
+    <div class="row-2">
+      <div>
+        <div class="field-label"><span>Расход в балласте (VLSFO)</span><span class="val" id="lblConsBallast"></span></div>
+        <input id="consBallast" type="range" min="10" max="75" step="0.5" value="32">
+      </div>
+      <div>
+        <div class="field-label"><span>Расход в грузу (VLSFO / MGO)</span><span class="val" id="lblConsLaden"></span></div>
+        <input id="consLaden" type="range" min="10" max="85" step="0.5" value="38">
+      </div>
+      <div>
+        <div class="field-label"><span>Расход на стоянке / ожидании (MGO)</span><span class="val" id="lblConsPort"></span></div>
+        <input id="consPort" type="range" min="1" max="20" step="0.5" value="5">
+      </div>
+      <div>
+        <div class="field-label"><span>Цена VLSFO (USD/т)</span><span class="val" id="lblPriceVlsfo"></span></div>
+        <input id="priceVlsfo" type="range" min="400" max="1100" step="1" value="748">
+      </div>
+      <div>
+        <div class="field-label"><span>Цена LSMGO / MGO (USD/т)</span><span class="val" id="lblPriceMgo"></span></div>
+        <input id="priceMgo" type="range" min="600" max="1500" step="1" value="1106">
+      </div>
+      <div>
+        <div class="field-label"><span>Доля охвата EU ETS</span><span class="val" id="lblEtsShare"></span></div>
+        <input id="etsSharePct" type="range" min="0" max="100" step="50" value="50">
+      </div>
+      <div>
+        <div class="field-label"><span>Цена квоты EUA (USD/т CO₂)</span><span class="val" id="lblEuaPrice"></span></div>
+        <input id="euaPrice" type="range" min="0" max="150" step="0.01" value="91.69">
+      </div>
+    </div>
+    <p class="hint">По умолчанию подставлена дневная цена EUA из отчёта Howe Robinson (22.12.2026): €85,50 / $91,69 за т CO₂; коэффициенты FuelEU Maritime / IMO: LSFO/VLSFO — 3,151, MDO/MGO — 3,206 т CO₂/т топлива (HSFO — 3,114).</p>
+  </div>
+
+  <div class="card">
+    <h2>4. Партия груза, ставка фрахта, комиссии, PDA и целевой TCE</h2>
+    <div class="row-2">
+      <div>
+        <div class="field-label"><span>Партия груза (т)</span><span class="val" id="lblCargo"></span></div>
+        <input id="cargoMt" type="range" min="12000" max="270000" step="1000" value="135000">
+      </div>
+      <div>
+        <div class="field-label"><span>Ставка фрахта (USD/т)</span><span class="val" id="lblFreightRate"></span></div>
+        <input id="freightRate" type="range" min="5" max="130" step="0.25" value="44">
+      </div>
+      <div>
+        <div class="field-label"><span>Адресная комиссия (%)</span><span class="val" id="lblAddrComm"></span></div>
+        <input id="addrCommPct" type="range" min="0" max="5" step="0.25" value="3.75">
+      </div>
+      <div>
+        <div class="field-label"><span>Брокерская комиссия (%)</span><span class="val" id="lblBrokComm"></span></div>
+        <input id="brokCommPct" type="range" min="0" max="5" step="0.25" value="1.25">
+      </div>
+      <div>
+        <div class="field-label"><span>PDA порт погрузки (USD)</span><span class="val" id="lblPdaLoad"></span></div>
+        <input id="pdaLoad" type="range" min="0" max="250000" step="1000" value="65000">
+      </div>
+      <div>
+        <div class="field-label"><span>PDA порт выгрузки (USD)</span><span class="val" id="lblPdaDisch"></span></div>
+        <input id="pdaDisch" type="range" min="0" max="250000" step="1000" value="75000">
+      </div>
+      <div>
+        <div class="field-label"><span>Прочие рейсовые расходы (USD)</span><span class="val" id="lblOtherExp"></span></div>
+        <input id="otherExp" type="range" min="0" max="250000" step="1000" value="15000">
+      </div>
+      <div>
+        <div class="field-label"><span>Целевой TCE для мин. ставки</span><span class="val" id="lblTargetTce"></span></div>
+        <input id="targetTce" type="range" min="5000" max="350000" step="1000" value="100000">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Итоги рейса и сверка со спотовым TCE Howe Robinson</h2>
+    <div class="kpis" id="kpiGrid"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Статья расчёта</th>
+          <th class="num">Значение</th>
+        </tr>
+      </thead>
+      <tbody id="detailRows"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const HUBS = {
+      Genoa: { name: "Genoa (Средиземноморье)", vlsfo: 748, mgo: 1106, hsfo: 489 },
+      Fujairah: { name: "Fujairah (Персидский зал.)", vlsfo: 796, mgo: 1333, hsfo: 568 },
+      Singapore: { name: "Singapore (ЮВА)", vlsfo: 787, mgo: 979, hsfo: 573 },
+      Rotterdam: { name: "Rotterdam (ARA)", vlsfo: 641, mgo: 1012, hsfo: 544 },
+      Houston: { name: "Houston (USG)", vlsfo: 984, mgo: 1341, hsfo: 494 },
+      NewYork: { name: "New York (USAC)", vlsfo: 727, mgo: 1278, hsfo: 547 }
+    };
+
+    const ROUTES = [
+      {
+        code: "TD6", seg: "DIRTY", cls: "Suezmax",
+        title: "TD6 — CPC / Augusta",
+        ballastFrom: "Пирей / Эгейское море",
+        ballastPts: [[23.6, 37.9], [29.0, 41.1], [37.7, 44.7]],
+        ladenPts: [[37.7, 44.7], [29.0, 41.1], [23.6, 37.9], [15.2, 37.2]],
+        cargo: 135000, quote: "WS 472.00", hrEco: 348871, hrNonEco: 342473,
+        bNm: 650, lNm: 1550, ecaNm: 0, ets: 50, hub: "Genoa",
+        bSpd: 13.0, lSpd: 12.0, cB: 32, cL: 38, cP: 5.0, rate: 48.0, pdaL: 65000, pdaD: 75000, other: 15000
+      },
+      {
+        code: "TD3_C", seg: "DIRTY", cls: "VLCC",
+        title: "TD3_C — Ras Tanura / Ningbo",
+        ballastFrom: "Фуджейра (ближайшая позиция AG)",
+        ballastPts: [[56.4, 25.1], [50.1, 26.7]],
+        ladenPts: [[50.1, 26.7], [56.4, 25.1], [76.0, 6.0], [103.8, 1.25], [121.8, 29.9]],
+        cargo: 270000, quote: "WS 694.00", hrEco: 730820, hrNonEco: 723194,
+        bNm: 450, lNm: 6500, ecaNm: 0, ets: 0, hub: "Fujairah",
+        bSpd: 13.0, lSpd: 12.5, cB: 52, cL: 64, cP: 7.0, rate: 72.0, pdaL: 95000, pdaD: 110000, other: 25000
+      },
+      {
+        code: "TD19", seg: "DIRTY", cls: "Aframax",
+        title: "TD19 — Ceyhan / Lavera",
+        ballastFrom: "Порт-Саид (Восточное Средиземноморье)",
+        ballastPts: [[32.3, 31.3], [35.9, 36.8]],
+        ladenPts: [[35.9, 36.8], [23.6, 37.9], [15.2, 37.2], [5.0, 43.4]],
+        cargo: 80000, quote: "WS 430.00", hrEco: 188768, hrNonEco: 177458,
+        bNm: 400, lNm: 1750, ecaNm: 0, ets: 50, hub: "Genoa",
+        bSpd: 13.0, lSpd: 12.0, cB: 26, cL: 31, cP: 4.5, rate: 34.0, pdaL: 52000, pdaD: 64000, other: 12000
+      },
+      {
+        code: "TD25", seg: "DIRTY", cls: "Aframax",
+        title: "TD25 — Houston / Rotterdam",
+        ballastFrom: "Галвестон (USG)",
+        ballastPts: [[-94.8, 29.3], [-95.0, 29.7]],
+        ladenPts: [[-95.0, 29.7], [-81.0, 24.5], [-66.0, 34.0], [-5.0, 49.5], [4.1, 51.9]],
+        cargo: 70000, quote: "WS 520.00", hrEco: 154846, hrNonEco: 147365,
+        bNm: 100, lNm: 5050, ecaNm: 950, ets: 50, hub: "Houston",
+        bSpd: 13.0, lSpd: 12.0, cB: 26, cL: 30, cP: 4.5, rate: 56.0, pdaL: 68000, pdaD: 74000, other: 14000
+      },
+      {
+        code: "TC1", seg: "CLEAN", cls: "LR2",
+        title: "TC1 — Ras Tanura / Yokohama",
+        ballastFrom: "Фуджейра (AG)",
+        ballastPts: [[56.4, 25.1], [50.1, 26.7]],
+        ladenPts: [[50.1, 26.7], [56.4, 25.1], [76.0, 6.0], [103.8, 1.25], [139.7, 35.4]],
+        cargo: 75000, quote: "WS 1075.00", hrEco: 318980, hrNonEco: 313973,
+        bNm: 450, lNm: 6600, ecaNm: 0, ets: 0, hub: "Fujairah",
+        bSpd: 13.0, lSpd: 12.5, cB: 28, cL: 33, cP: 4.5, rate: 112.0, pdaL: 65000, pdaD: 85000, other: 15000
+      },
+      {
+        code: "TC2", seg: "CLEAN", cls: "MR",
+        title: "TC2 — Rotterdam / New York",
+        ballastFrom: "Антверпен (ARA)",
+        ballastPts: [[4.4, 51.2], [4.1, 51.9]],
+        ladenPts: [[4.1, 51.9], [-5.0, 49.5], [-42.0, 44.0], [-74.0, 40.7]],
+        cargo: 37000, quote: "WS 170.00", hrEco: 16674, hrNonEco: 10939,
+        bNm: 100, lNm: 3350, ecaNm: 850, ets: 50, hub: "Rotterdam",
+        bSpd: 13.0, lSpd: 12.0, cB: 20, cL: 22, cP: 3.5, rate: 26.0, pdaL: 42000, pdaD: 55000, other: 8000
+      },
+      {
+        code: "TC14", seg: "CLEAN", cls: "MR",
+        title: "TC14 — Houston / Amsterdam",
+        ballastFrom: "Галвестон (USG)",
+        ballastPts: [[-94.8, 29.3], [-95.0, 29.7]],
+        ladenPts: [[-95.0, 29.7], [-81.0, 24.5], [-66.0, 34.0], [-5.0, 49.5], [4.9, 52.4]],
+        cargo: 38000, quote: "WS 430.00", hrEco: 65640, hrNonEco: 58720,
+        bNm: 100, lNm: 5050, ecaNm: 950, ets: 50, hub: "Houston",
+        bSpd: 13.0, lSpd: 12.0, cB: 20, cL: 22, cP: 3.5, rate: 52.0, pdaL: 48000, pdaD: 56000, other: 10000
+      },
+      {
+        code: "TC20", seg: "CLEAN", cls: "LR2",
+        title: "TC20 — Jubail / Rotterdam (Cape)",
+        ballastFrom: "Фуджейра (AG)",
+        ballastPts: [[56.4, 25.1], [49.7, 27.0]],
+        ladenPts: [[49.7, 27.0], [56.4, 25.1], [45.0, -10.0], [18.5, -34.8], [-16.0, 15.0], [-5.0, 49.5], [4.1, 51.9]],
+        cargo: 90000, quote: "$20.00m LS", hrEco: 203849, hrNonEco: 198705,
+        bNm: 450, lNm: 11400, ecaNm: 450, ets: 50, hub: "Fujairah",
+        bSpd: 13.0, lSpd: 12.5, cB: 28, cL: 34, cP: 5.0, rate: 118.0, pdaL: 72000, pdaD: 88000, other: 20000
+      }
+    ];
+
+    const ids = [
+      "segmentFilter", "routeSelect", "hubSelect", "progressSlider",
+      "ballastNm", "ladenNm", "ecaNm", "seaMarginPct",
+      "ballastSpd", "ladenSpd", "loadDays", "dischDays", "waitDays",
+      "consBallast", "consLaden", "consPort", "priceVlsfo", "priceMgo",
+      "etsSharePct", "euaPrice", "cargoMt", "freightRate",
+      "addrCommPct", "brokCommPct", "pdaLoad", "pdaDisch", "otherExp", "targetTce"
+    ];
+    const el = {};
+    ids.forEach(id => { el[id] = document.getElementById(id); });
+
+    Object.entries(HUBS).forEach(([k, h]) => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = `${h.name} — VLSFO $${h.vlsfo} / MGO $${h.mgo}`;
+      el.hubSelect.appendChild(opt);
+    });
+
+    let ecoMode = true;
+    let activeRoute = ROUTES[0];
+
+    function populateRoutes() {
+      const seg = el.segmentFilter.value;
+      const list = ROUTES.filter(r => seg === "ALL" || r.seg === seg);
+      el.routeSelect.innerHTML = list.map(r =>
+        `<option value="${r.code}">${r.title} (${r.cls}, ${r.cargo / 1000}kt, ${r.quote})</option>`
+      ).join("");
+      if (!list.some(r => r.code === activeRoute.code)) {
+        activeRoute = list[0];
+      }
+      el.routeSelect.value = activeRoute.code;
+    }
+
+    function applyRoute(code) {
+      activeRoute = ROUTES.find(r => r.code === code) || ROUTES[0];
+      el.hubSelect.value = activeRoute.hub;
+      const hub = HUBS[activeRoute.hub];
+      const ecoFactor = ecoMode ? 1.0 : 1.15;
+      el.ballastNm.value = activeRoute.bNm;
+      el.ladenNm.value = activeRoute.lNm;
+      el.ecaNm.value = activeRoute.ecaNm;
+      el.seaMarginPct.value = 5;
+      el.ballastSpd.value = activeRoute.bSpd;
+      el.ladenSpd.value = activeRoute.lSpd;
+      el.loadDays.value = 3;
+      el.dischDays.value = 4;
+      el.waitDays.value = 1;
+      el.consBallast.value = (activeRoute.cB * ecoFactor).toFixed(1);
+      el.consLaden.value = (activeRoute.cL * ecoFactor).toFixed(1);
+      el.consPort.value = activeRoute.cP;
+      el.priceVlsfo.value = hub.vlsfo;
+      el.priceMgo.value = hub.mgo;
+      el.etsSharePct.value = activeRoute.ets;
+      el.euaPrice.value = 91.69;
+      el.cargoMt.value = activeRoute.cargo;
+      el.freightRate.value = activeRoute.rate;
+      el.addrCommPct.value = 3.75;
+      el.brokCommPct.value = 1.25;
+      el.pdaLoad.value = activeRoute.pdaL;
+      el.pdaDisch.value = activeRoute.pdaD;
+      el.otherExp.value = activeRoute.other;
+      el.targetTce.value = Math.max(5000, Math.round((ecoMode ? activeRoute.hrEco : activeRoute.hrNonEco) / 1000) * 1000);
+      recalc();
+    }
+
+    function project(lon, lat) {
+      const x = ((lon + 165) / 345) * 900;
+      const y = ((76 - lat) / 132) * 400;
+      return [Math.max(12, Math.min(888, x)), Math.max(12, Math.min(388, y))];
+    }
+
+    function isEca(lon, lat) {
+      return (lon >= -4 && lon <= 31 && lat >= 48.5 && lat <= 64) ||
+             (lon >= -98 && lon <= -64 && lat >= 24 && lat <= 45);
+    }
+
+    function drawMap() {
+      const bPts = activeRoute.ballastPts;
+      const lPts = activeRoute.ladenPts;
+      let lines = "";
+      for (let i = 0; i < bPts.length - 1; i++) {
+        const a = project(bPts[i][0], bPts[i][1]);
+        const b = project(bPts[i + 1][0], bPts[i + 1][1]);
+        lines += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>`;
+      }
+      for (let i = 0; i < lPts.length - 1; i++) {
+        const a = project(lPts[i][0], lPts[i][1]);
+        const b = project(lPts[i + 1][0], lPts[i + 1][1]);
+        const eca = isEca((lPts[i][0] + lPts[i + 1][0]) / 2, (lPts[i][1] + lPts[i + 1][1]) / 2);
+        lines += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${eca ? "#059669" : "#d97706"}" stroke-width="3.4" stroke-linecap="round"/>`;
+      }
+      document.getElementById("routeLayer").innerHTML = lines;
+
+      const pStart = project(bPts[0][0], bPts[0][1]);
+      const pLoad = project(lPts[0][0], lPts[0][1]);
+      const pDisch = project(lPts[lPts.length - 1][0], lPts[lPts.length - 1][1]);
+      document.getElementById("portsLayer").innerHTML =
+        `<circle cx="${pStart[0]}" cy="${pStart[1]}" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>` +
+        `<circle cx="${pLoad[0]}" cy="${pLoad[1]}" r="6.5" fill="#b91c1c" stroke="#fff" stroke-width="1.5"/>` +
+        `<circle cx="${pDisch[0]}" cy="${pDisch[1]}" r="6.5" fill="#111827" stroke="#fff" stroke-width="1.5"/>`;
+
+      const chain = [...bPts, ...lPts.slice(1)];
+      const idxF = (Number(el.progressSlider.value) / 100) * (chain.length - 1);
+      const i0 = Math.floor(idxF);
+      const i1 = Math.min(chain.length - 1, i0 + 1);
+      const frac = idxF - i0;
+      const vPt = project(
+        chain[i0][0] + (chain[i1][0] - chain[i0][0]) * frac,
+        chain[i0][1] + (chain[i1][1] - chain[i0][1]) * frac
+      );
+      document.getElementById("vesselMarker").innerHTML =
+        `<circle cx="${vPt[0].toFixed(1)}" cy="${vPt[1].toFixed(1)}" r="7.5" fill="#111827" stroke="#fde047" stroke-width="2.4"/>`;
+      document.getElementById("lblProgress").textContent = `${el.progressSlider.value}%`;
+    }
+
+    function fmtNum(v, d = 2) {
+      const parts = Number(v).toFixed(d).split(".");
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return parts.join(",");
+    }
+    const fmtUsd = (v, d = 2) => "$" + fmtNum(v, d);
+
+    function recalc() {
+      const bNm = Number(el.ballastNm.value);
+      const lNm = Number(el.ladenNm.value);
+      if (Number(el.ecaNm.value) > lNm) el.ecaNm.value = lNm;
+      const ecaNm = Number(el.ecaNm.value);
+      const margin = 1 + Number(el.seaMarginPct.value) / 100;
+      const bSpd = Number(el.ballastSpd.value);
+      const lSpd = Number(el.ladenSpd.value);
+      const dLoad = Number(el.loadDays.value);
+      const dDisch = Number(el.dischDays.value);
+      const dWait = Number(el.waitDays.value);
+      const cB = Number(el.consBallast.value);
+      const cL = Number(el.consLaden.value);
+      const cP = Number(el.consPort.value);
+      const pVlsfo = Number(el.priceVlsfo.value);
+      const pMgo = Number(el.priceMgo.value);
+      const etsShare = Number(el.etsSharePct.value) / 100;
+      const eua = Number(el.euaPrice.value);
+      const cargo = Number(el.cargoMt.value);
+      const rate = Number(el.freightRate.value);
+      const addrComm = Number(el.addrCommPct.value) / 100;
+      const brokComm = Number(el.brokCommPct.value) / 100;
+      const pdaL = Number(el.pdaLoad.value);
+      const pdaD = Number(el.pdaDisch.value);
+      const other = Number(el.otherExp.value);
+      const targetTce = Number(el.targetTce.value);
+
+      document.getElementById("lblBallastNm").textContent = `${fmtNum(bNm, 0)} nm`;
+      document.getElementById("lblLadenNm").textContent = `${fmtNum(lNm, 0)} nm`;
+      document.getElementById("lblEcaNm").textContent = `${fmtNum(ecaNm, 0)} nm`;
+      document.getElementById("lblMargin").textContent = `${fmtNum(Number(el.seaMarginPct.value), 1)} %`;
+      document.getElementById("lblBallastSpd").textContent = `${fmtNum(bSpd, 1)} уз`;
+      document.getElementById("lblLadenSpd").textContent = `${fmtNum(lSpd, 1)} уз`;
+      document.getElementById("lblLoadDays").textContent = `${fmtNum(dLoad, 1)} сут.`;
+      document.getElementById("lblDischDays").textContent = `${fmtNum(dDisch, 1)} сут.`;
+      document.getElementById("lblWaitDays").textContent = `${fmtNum(dWait, 1)} сут.`;
+      document.getElementById("lblConsBallast").textContent = `${fmtNum(cB, 1)} т/сут.`;
+      document.getElementById("lblConsLaden").textContent = `${fmtNum(cL, 1)} т/сут.`;
+      document.getElementById("lblConsPort").textContent = `${fmtNum(cP, 1)} т/сут.`;
+      document.getElementById("lblPriceVlsfo").textContent = fmtUsd(pVlsfo, 0);
+      document.getElementById("lblPriceMgo").textContent = fmtUsd(pMgo, 0);
+      document.getElementById("lblEtsShare").textContent = `${el.etsSharePct.value} %`;
+      document.getElementById("lblEuaPrice").textContent = fmtUsd(eua, 2);
+      document.getElementById("lblCargo").textContent = `${fmtNum(cargo, 0)} т`;
+      document.getElementById("lblFreightRate").textContent = `${fmtUsd(rate, 2)}/т`;
+      document.getElementById("lblAddrComm").textContent = `${fmtNum(Number(el.addrCommPct.value), 2)} %`;
+      document.getElementById("lblBrokComm").textContent = `${fmtNum(Number(el.brokCommPct.value), 2)} %`;
+      document.getElementById("lblPdaLoad").textContent = fmtUsd(pdaL, 0);
+      document.getElementById("lblPdaDisch").textContent = fmtUsd(pdaD, 0);
+      document.getElementById("lblOtherExp").textContent = fmtUsd(other, 0);
+      document.getElementById("lblTargetTce").textContent = `${fmtUsd(targetTce, 0)}/сут.`;
+
+      const hrRef = ecoMode ? activeRoute.hrEco : activeRoute.hrNonEco;
+      document.getElementById("benchBox").innerHTML =
+        `<div><span>Код маршрута / класс</span><strong>${activeRoute.code} (${activeRoute.cls})</strong></div>` +
+        `<div><span>Балласт от ближайшей точки</span><strong>${activeRoute.ballastFrom}</strong></div>` +
+        `<div><span>Котировка отчёта (22.12.2026)</span><strong>${activeRoute.quote}</strong></div>` +
+        `<div><span>Ориентир TCE (${ecoMode ? "ECO" : "Non-ECO"})</span><strong>${fmtUsd(hrRef, 0)}/сут.</strong></div>`;
+
+      const tBallast = (bNm / (bSpd * 24)) * margin;
+      const tLadenAll = (lNm / (lSpd * 24)) * margin;
+      const tLadenEca = (ecaNm / (lSpd * 24)) * margin;
+      const tLadenOpen = ((lNm - ecaNm) / (lSpd * 24)) * margin;
+      const tPort = dLoad + dDisch + dWait;
+      const tTotal = tBallast + tLadenAll + tPort;
+
+      const vlsfoTotal = tBallast * cB + tLadenOpen * cL;
+      const mgoTotal = tLadenEca * cL + tPort * cP;
+      const costVlsfo = vlsfoTotal * pVlsfo;
+      const costMgo = mgoTotal * pMgo;
+      const costBunker = costVlsfo + costMgo;
+
+      const co2Vlsfo = vlsfoTotal * 3.151;
+      const co2Mgo = mgoTotal * 3.206;
+      const co2Total = co2Vlsfo + co2Mgo;
+      const costEts = co2Total * etsShare * eua;
+
+      const grossFreight = cargo * rate;
+      const totalComm = addrComm + brokComm;
+      const commUsd = grossFreight * totalComm;
+      const portAndOther = pdaL + pdaD + other;
+      const netResult = grossFreight - commUsd - costBunker - portAndOther - costEts;
+      const tce = tTotal > 0 ? netResult / tTotal : 0;
+      const reqAfterComm = targetTce * tTotal + costBunker + portAndOther + costEts;
+      const minRate = (cargo * (1 - totalComm)) > 0 ? reqAfterComm / (cargo * (1 - totalComm)) : 0;
+
+      document.getElementById("kpiGrid").innerHTML =
+        `<div class="kpi highlight"><span>Расчётный TCE</span><strong>${fmtUsd(tce, 2)}/сут.</strong></div>` +
+        `<div class="kpi highlight"><span>Бенчмарк ${activeRoute.code} (${ecoMode ? "ECO" : "Non-ECO"})</span><strong>${fmtUsd(hrRef, 0)}/сут.</strong></div>` +
+        `<div class="kpi"><span>Мин. ставка под цель TCE</span><strong>${fmtUsd(minRate, 2)}/т</strong></div>` +
+        `<div class="kpi"><span>Время рейса</span><strong>${fmtNum(tTotal, 4)} сут.</strong></div>` +
+        `<div class="kpi"><span>VLSFO / MGO</span><strong>${fmtNum(vlsfoTotal, 2)} / ${fmtNum(mgoTotal, 2)} т</strong></div>` +
+        `<div class="kpi"><span>Бункер + EU ETS</span><strong>${fmtUsd(costBunker + costEts, 2)}</strong></div>`;
+
+      document.getElementById("detailRows").innerHTML = [
+        ["Балласт / Гружёный всего (ECA / вне ECA) / Стоянки", `${fmtNum(tBallast, 4)} / ${fmtNum(tLadenAll, 4)} (${fmtNum(tLadenEca, 4)} / ${fmtNum(tLadenOpen, 4)}) / ${fmtNum(tPort, 4)} сут.`],
+        ["Стоимость VLSFO / MGO / всего бункер", `${fmtUsd(costVlsfo)} / ${fmtUsd(costMgo)} / ${fmtUsd(costBunker)}`],
+        ["Выбросы CO₂ (3,151 и 3,206) и квоты EU ETS", `${fmtNum(co2Total, 2)} т CO₂ · ${fmtUsd(costEts)}`],
+        ["Валовый фрахт и комиссии", `${fmtUsd(grossFreight)} − ${fmtUsd(commUsd)}`],
+        ["PDA (погрузка + выгрузка) и прочие расходы", fmtUsd(portAndOther)],
+        ["Чистый финансовый результат рейса", fmtUsd(netResult)],
+        ["Требуемая выручка после комиссий под цель TCE", fmtUsd(reqAfterComm)]
+      ].map(([k, v]) => `<tr><td>${k}</td><td class="num"><strong>${v}</strong></td></tr>`).join("");
+
+      drawMap();
+    }
+
+    el.segmentFilter.addEventListener("change", () => {
+      populateRoutes();
+      applyRoute(el.routeSelect.value);
+    });
+    el.routeSelect.addEventListener("change", () => applyRoute(el.routeSelect.value));
+    el.hubSelect.addEventListener("change", () => {
+      const h = HUBS[el.hubSelect.value];
+      el.priceVlsfo.value = h.vlsfo;
+      el.priceMgo.value = h.mgo;
+      recalc();
+    });
+    document.getElementById("btnEco").addEventListener("click", () => {
+      ecoMode = true;
+      document.getElementById("btnEco").classList.add("active");
+      document.getElementById("btnNonEco").classList.remove("active");
+      applyRoute(activeRoute.code);
+    });
+    document.getElementById("btnNonEco").addEventListener("click", () => {
+      ecoMode = false;
+      document.getElementById("btnNonEco").classList.add("active");
+      document.getElementById("btnEco").classList.remove("active");
+      applyRoute(activeRoute.code);
+    });
+
+    let timer = null;
+    document.getElementById("btnPlay").addEventListener("click", ev => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        ev.target.textContent = "▶ Анимация перехода";
+        return;
+      }
+      ev.target.textContent = "⏸ Пауза";
+      timer = setInterval(() => {
+        let v = Number(el.progressSlider.value) + 2;
+        if (v > 100) v = 0;
+        el.progressSlider.value = v;
+        drawMap();
+      }, 120);
+    });
+
+    ids.filter(id => !["segmentFilter", "routeSelect", "hubSelect"].includes(id)).forEach(id => {
+      el[id].addEventListener("input", recalc);
+      el[id].addEventListener("change", recalc);
+    });
+
+    populateRoutes();
+    applyRoute("TD6");
+  </script>
+</body>
+</html>
