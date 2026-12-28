@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Интерактивная книга</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 16px;
+      line-height: 1.5;
+      color: #1a1a1a;
+      background: #fafafa;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 12px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { margin-bottom: 8px; }
+    a {
+      display: block;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid #e2e2e2;
+      border-radius: 8px;
+      color: #0b57d0;
+      text-decoration: none;
+    }
+    a:hover { background: #f0f5ff; }
+    .hint { color: #666; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Оглавление книги</h1>
+  <input id="search" type="search" placeholder="Поиск по главам...">
+  <ul id="toc"><li class="hint">Загрузка списка страниц...</li></ul>
+
+  <script>
+    const owner = "biznesuspex111-tech";
+    const repo = "biznesuspex111-tech.github.io";
+    const endpoint = ["https://api", "github", "com"].join(".") + `/repos/${owner}/${repo}/contents/`;
+    const list = document.getElementById("toc");
+    const search = document.getElementById("search");
+    let pages = [];
+
+    function titleFromFile(name) {
+      return decodeURIComponent(name.replace(/\.html$/i, ""))
+        .replace(/[-_]+/g, " ");
+    }
+
+    function render(items) {
+      if (!items.length) {
+        list.innerHTML = '<li class="hint">Ничего не найдено</li>';
+        return;
+      }
+      list.innerHTML = items.map(f =>
+        `<li><a href="./${encodeURIComponent(f.name)}">${titleFromFile(f.name)}</a></li>`
+      ).join("");
+    }
+
+    fetch(endpoint)
+      .then(r => r.json())
+      .then(files => {
+        if (!Array.isArray(files)) {
+          list.innerHTML = '<li class="hint">Не удалось прочитать список файлов.</li>';
+          return;
+        }
+        pages = files
+          .filter(f => f.type === "file" && /\.html$/i.test(f.name) && f.name.toLowerCase() !== "index.html")
+          .sort((a, b) => a.name.localeCompare(b.name, "ru"));
+        render(pages);
+      })
+      .catch(() => {
+        list.innerHTML = '<li class="hint">Ошибка загрузки списка страниц.</li>';
+      });
+
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      render(pages.filter(f => titleFromFile(f.name).toLowerCase().includes(q)));
+    });
+  </script>
+</body>
+</html>
