@@ -14,24 +14,32 @@
       color: #1a1a1a;
       min-height: 100vh;
       background-color: #f5f6f8;
-      background-image:
-        linear-gradient(rgba(245, 246, 248, 0.25), rgba(245, 246, 248, 0.25)),
-        url("./bg.jpg");
-      background-size: contain;
-      background-repeat: no-repeat;
-      background-position: center;
-      background-attachment: fixed;
     }
     h1 {
       font-size: 1.45rem;
       margin: 0 0 6px;
-      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.9);
     }
     .subtitle {
-      color: #344054;
+      color: #475467;
       font-size: 0.92rem;
       margin: 0 0 14px;
-      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.9);
+    }
+    .hero-banner {
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
+      border-radius: 14px;
+      padding: 12px;
+      margin: 0 0 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
+    }
+    .hero-banner img {
+      display: block;
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      margin: 0 auto;
+      border-radius: 8px;
     }
     input {
       width: 100%;
@@ -41,36 +49,36 @@
       border: 1px solid #cfd4dc;
       border-radius: 10px;
       font-size: 1rem;
-      background: rgba(255, 255, 255, 0.86);
+      background: #ffffff;
     }
     h2 {
       font-size: 1.02rem;
       margin: 22px 0 8px;
-      color: #101828;
-      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.95);
+      color: #1d2939;
     }
     ul { list-style: none; padding: 0; margin: 0; }
     li { margin-bottom: 8px; }
     a {
       display: block;
       padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(2px);
-      -webkit-backdrop-filter: blur(2px);
-      border: 1px solid rgba(208, 213, 221, 0.9);
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
       border-radius: 10px;
       color: #0b57d0;
       text-decoration: none;
     }
-    a:hover { background: rgba(238, 244, 255, 0.92); }
+    a:hover { background: #eef4ff; }
     .chapter-title { display: block; font-weight: 600; font-size: 0.98rem; }
-    .chapter-note { display: block; color: #344054; font-size: 0.85rem; margin-top: 3px; }
-    .hint { color: #344054; font-size: 0.9rem; }
+    .chapter-note { display: block; color: #475467; font-size: 0.85rem; margin-top: 3px; }
+    .hint { color: #475467; font-size: 0.9rem; }
   </style>
 </head>
 <body>
   <h1>Справочник и интерактивные карты</h1>
   <p class="subtitle" id="status">Загрузка оглавления...</p>
+  <div class="hero-banner">
+    <img src="./bg.jpg" alt="Цепочка поставок: НПЗ, АЗС, танкер и бункеровка">
+  </div>
   <input id="search" type="search" placeholder="Поиск по главе, коду TD/TC, марке топлива или порту...">
   <div id="toc"></div>
   <script>
