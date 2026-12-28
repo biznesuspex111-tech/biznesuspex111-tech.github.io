@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Карта сделки: Laycan, Pricing, свопы и арбитраж — Granit Marine Bunker</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #d0d5dd;
+      --text: #101828;
+      --muted: #475467;
+      --accent: #0b57d0;
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+      --bad: #b42318;
+      --bad-bg: #fef3f2;
+      --warn-bg: #fffaeb;
+      --warn: #b54708;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+      max-width: 960px;
+      line-height: 1.42;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .presets button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .presets button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 {
+      font-size: 0.96rem;
+      margin: 0 0 10px;
+      color: #1d2939;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+    }
+    .fields .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input, select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="range"] { padding: 0; }
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .step {
+      flex: 1 1 130px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 9px;
+      background: #f9fafb;
+      font-size: 0.78rem;
+    }
+    .step.now {
+      border-color: var(--accent);
+      background: #eef4ff;
+    }
+    .step strong { display: block; font-size: 0.82rem; margin-bottom: 2px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #f9fafb;
+    }
+    .kpi.ok { background: var(--ok-bg); border-color: #abefc6; color: var(--ok); }
+    .kpi.bad { background: var(--bad-bg); border-color: #fecdca; color: var(--bad); }
+    .kpi.warn { background: var(--warn-bg); border-color: #fedf89; color: var(--warn); }
+    .kpi .lbl { font-size: 0.75rem; color: var(--muted); }
+    .kpi .val { font-size: 1.08rem; font-weight: 700; margin-top: 2px; }
+    .kpi .note { font-size: 0.74rem; margin-top: 2px; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 6px;
+    }
+    th, td {
+      border-bottom: 1px solid #eaecf0;
+      padding: 7px 6px;
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <a class="back" href="./index.html">← К оглавлению справочника</a>
+  <h1>Конструктор сделки: Laycan, Pricing, свопы и арбитраж</h1>
+  <p class="sub">База котировок: Platts Asia-Pacific / Arab Gulf Marketscan от 23.12.2026 (сравнение входа, прогноза и выхода на приходе танкера)</p>
+
+  <div class="presets">
+    <button type="button" data-preset="vlsfo" class="active">MF 0.5%S · Centalion / Idemitsu (FOB Straits)</button>
+    <button type="button" data-preset="hsfo180">HSFO 180 CST · AramcoSG / Vitol (FOB FSU)</button>
+    <button type="button" data-preset="hsfo380">HSFO 380 CST · Chimbusco (FOB Straits)</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. Товар, порты и объём</h2>
+      <div class="fields">
+        <div class="full">
+          <label for="grade">Товар и спецификация</label>
+          <input id="grade" value="Marine Fuel 0.5%S (ISO 8217, non-RF origin)">
+        </div>
+        <div>
+          <label for="loadPort">Порт погрузки</label>
+          <input id="loadPort" value="Singapore (FOB Straits)">
+        </div>
+        <div>
+          <label for="dischPort">Порт выгрузки</label>
+          <input id="dischPort" value="Fujairah">
+        </div>
+        <div>
+          <label for="incoterm">Базис поставки</label>
+          <select id="incoterm">
+            <option value="FOB">FOB (риск и фрахт на покупателе)</option>
+            <option value="CIF">CIF / CFR (доставка на продавце)</option>
+          </select>
+        </div>
+        <div>
+          <label for="volume">Объём партии, т</label>
+          <input id="volume" type="number" step="1000" value="20000">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Календарь сделки, Laycan и оплата</h2>
+      <div class="fields">
+        <div>
+          <label for="tradeDate">Дата сделки</label>
+          <input id="tradeDate" type="date" value="2026-12-23">
+        </div>
+        <div>
+          <label for="blDate">Плановая дата B/L (в Laycan)</label>
+          <input id="blDate" type="date" value="2027-01-14">
+        </div>
+        <div>
+          <label for="blShift">Сдвиг B/L (задержка), дн: <span id="blShiftVal">0</span></label>
+          <input id="blShift" type="range" min="-5" max="12" value="0">
+        </div>
+        <div>
+          <label for="pricingOffset">Сдвиг окна Pricing от B/L, дн</label>
+          <input id="pricingOffset" type="number" value="0">
+        </div>
+        <div>
+          <label for="voyageDays">Переход морем, дн</label>
+          <input id="voyageDays" type="number" min="1" max="60" value="14">
+        </div>
+        <div>
+          <label for="payDays">Оплата после B/L, дн</label>
+          <input id="payDays" type="number" min="0" max="90" value="30">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>3. Формула и цены: вход / прогноз / выход</h2>
+      <div class="fields">
+        <div>
+          <label for="diff">Дифференциал контракта, $/т</label>
+          <input id="diff" type="number" step="0.25" value="46.00">
+        </div>
+        <div>
+          <label for="entryIndex">Индекс на входе (23.12), $/т</label>
+          <input id="entryIndex" type="number" step="0.25" value="682.44">
+        </div>
+        <div>
+          <label for="pricingIndex">Индекс в окне Pricing (прогноз), $/т</label>
+          <input id="pricingIndex" type="number" step="0.25" value="681.25">
+        </div>
+        <div>
+          <label for="exitIndex">Индекс на выходе (приход), $/т</label>
+          <input id="exitIndex" type="number" step="0.25" value="646.00">
+        </div>
+        <div class="full">
+          <label for="destPrice">Рыночная цена в порту выгрузки на приходе, $/т</label>
+          <input id="destPrice" type="number" step="0.25" value="766.13">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Своп (деривативы), фрахт и демередж</h2>
+      <div class="fields">
+        <div>
+          <label for="hedgeRatio">Доля хеджа свопом, %</label>
+          <select id="hedgeRatio">
+            <option value="0">0% — без хеджа (открытая позиция)</option>
+            <option value="50">50% — частичный хедж</option>
+            <option value="100" selected>100% — полный хедж свопом</option>
+          </select>
+        </div>
+        <div>
+          <label for="swapEntry">Цена продажи свопа (вход), $/т</label>
+          <input id="swapEntry" type="number" step="0.25" value="681.25">
+        </div>
+        <div>
+          <label for="swapExit">Закрытие свопа (выход), $/т</label>
+          <input id="swapExit" type="number" step="0.25" value="646.00">
+        </div>
+        <div>
+          <label for="timeSpread">Спред перекладки M1–M2, $/т</label>
+          <input id="timeSpread" type="number" step="0.25" value="35.25">
+        </div>
+        <div>
+          <label for="freight">Фрахт + страховка/потери, $/т</label>
+          <input id="freight" type="number" step="0.5" value="28.00">
+        </div>
+        <div>
+          <label for="demRate">Ставка демереджа, $/сут</label>
+          <select id="demRate">
+            <option value="105000" selected>Dirty — $105 000/сут</option>
+            <option value="70000">Clean — $70 000/сут</option>
+          </select>
+        </div>
+        <div class="full">
+          <label for="demDays">Простой судна, сут</label>
+          <input id="demDays" type="number" step="0.5" min="0" value="1">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>5. Лента времени («машина времени» по этапам сделки)</h2>
+    <label for="timeCursor">Прогресс по сделке: <strong id="cursorLabel"></strong></label>
+    <input id="timeCursor" type="range" min="0" max="4" value="2">
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <section class="card">
+    <h2>6. Сравнение расценок: вход, фиксация (прогноз) и выход с учётом свопа</h2>
+    <div class="kpis" id="kpis"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Статья расчёта</th>
+          <th class="num">На 1 т ($/т)</th>
+          <th class="num">На всю партию ($)</th>
+        </tr>
+      </thead>
+      <tbody id="breakdown"></tbody>
+    </table>
+  </section>
+
+  <script>
+    const PRESETS = {
+      vlsfo: {
+        grade: "Marine Fuel 0.5%S (ISO 8217, non-RF origin)",
+        loadPort: "Singapore (FOB Straits)",
+        dischPort: "Fujairah",
+        volume: 20000,
+        diff: 46.00,
+        entryIndex: 682.44,
+        pricingIndex: 681.25,
+        exitIndex: 646.00,
+        destPrice: 766.13,
+        swapEntry: 681.25,
+        swapExit: 646.00,
+        timeSpread: 35.25,
+        freight: 28.00,
+        demRate: 105000,
+        demDays: 1
+      },
+      hsfo180: {
+        grade: "HSFO 180 CST 3.5%S (FOB FSU pool)",
+        loadPort: "Singapore (FOB FSU)",
+        dischPort: "Fujairah",
+        volume: 20000,
+        diff: 0.00,
+        entryIndex: 532.59,
+        pricingIndex: 532.45,
+        exitIndex: 528.20,
+        destPrice: 567.00,
+        swapEntry: 532.45,
+        swapExit: 528.20,
+        timeSpread: 4.25,
+        freight: 24.00,
+        demRate: 105000,
+        demDays: 1
+      },
+      hsfo380: {
+        grade: "HSFO 380 CST 3.5%S (Incoterms 2010)",
+        loadPort: "Singapore (FOB Straits)",
+        dischPort: "Hong Kong",
+        volume: 20000,
+        diff: 1.00,
+        entryIndex: 528.69,
+        pricingIndex: 528.50,
+        exitIndex: 522.80,
+        destPrice: 638.00,
+        swapEntry: 528.50,
+        swapExit: 522.80,
+        timeSpread: 5.70,
+        freight: 26.00,
+        demRate: 105000,
+        demDays: 0.5
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    const fmt = n => n.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = n => Math.round(n).toLocaleString("ru-RU");
+
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr + "T00:00:00");
+      d.setDate(d.getDate() + days);
+      return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function update() {
+      const vol = Math.max(1, Number($("volume").value) || 20000);
+      const blShift = Number($("blShift").value) || 0;
+      $("blShiftVal").textContent = (blShift > 0 ? "+" : "") + blShift;
+
+      const tradeDate = $("tradeDate").value;
+      const baseBl = $("blDate").value;
+      const pricingOff = Number($("pricingOffset").value) || 0;
+      const voyageDays = Number($("voyageDays").value) || 14;
+      const payDays = Number($("payDays").value) || 30;
+
+      const stages = [
+        { title: "1. Сделка", date: addDays(tradeDate, 0), info: "Формула зафиксирована" },
+        { title: "2. B/L (Laycan)", date: addDays(baseBl, blShift), info: $("loadPort").value },
+        { title: "3. Pricing", date: addDays(baseBl, blShift + pricingOff), info: "Фиксация индекса" },
+        { title: "4. Приход", date: addDays(baseBl, blShift + voyageDays), info: $("dischPort").value },
+        { title: "5. Оплата", date: addDays(baseBl, blShift + payDays), info: "Инвойс + своп" }
+      ];
+      const cursor = Number($("timeCursor").value) || 0;
+      $("cursorLabel").textContent = `${stages[cursor].title} (${stages[cursor].date})`;
+      $("timeline").innerHTML = stages.map((s, idx) =>
+        `<div class="step ${idx === cursor ? "now" : ""}"><strong>${s.title}</strong>${s.date}<br>${s.info}</div>`
+      ).join("");
+
+      const diff = Number($("diff").value) || 0;
+      const entryIndex = Number($("entryIndex").value) || 0;
+      const pricingIndex = Number($("pricingIndex").value) || 0;
+      const exitIndex = Number($("exitIndex").value) || 0;
+      const destPrice = Number($("destPrice").value) || 0;
+
+      const hedge = (Number($("hedgeRatio").value) || 0) / 100;
+      const swapEntry = Number($("swapEntry").value) || 0;
+      const swapExit = Number($("swapExit").value) || 0;
+      const timeSpread = Number($("timeSpread").value) || 0;
+      const freight = Number($("freight").value) || 0;
+      const demRate = Number($("demRate").value) || 105000;
+      const demPerMt = ((Number($("demDays").value) || 0) * demRate) / vol;
+
+      const entryBuy = entryIndex + diff;
+      const invoiceBuy = pricingIndex + diff;
+      const swapPnl = hedge * (swapEntry - swapExit);
+      const marketShift = exitIndex - pricingIndex;
+      const netArbNoHedge = destPrice - (invoiceBuy + freight + demPerMt);
+      const netArbHedged = netArbNoHedge + swapPnl;
+
+      const cls = netArbHedged >= 0 ? "ok" : "bad";
+      $("kpis").innerHTML = `
+        <div class="kpi">
+          <div class="lbl">Вход (23.12)</div>
+          <div class="val">${fmt(entryBuy)} $/т</div>
+          <div class="note">Индекс ${fmt(entryIndex)} + дифф. ${fmt(diff)}</div>
+        </div>
+        <div class="kpi warn">
+          <div class="lbl">Инвойс (Pricing)</div>
+          <div class="val">${fmt(invoiceBuy)} $/т</div>
+          <div class="note">Партия: $${fmtInt(invoiceBuy * vol)}</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Эффект свопа (${Math.round(hedge * 100)}%)</div>
+          <div class="val">${swapPnl >= 0 ? "+" : ""}${fmt(swapPnl)} $/т</div>
+          <div class="note">Спред M1–M2: ${fmt(timeSpread)} $/т</div>
+        </div>
+        <div class="kpi ${cls}">
+          <div class="lbl">Итог арбитража на выходе</div>
+          <div class="val">${netArbHedged >= 0 ? "+" : ""}${fmt(netArbHedged)} $/т</div>
+          <div class="note">Итого: $${fmtInt(netArbHedged * vol)}</div>
+        </div>
+      `;
+
+      const rows = [
+        ["Цена на входе (индекс 23.12 + дифференциал)", entryBuy],
+        ["Фактический инвойс в окне Pricing", invoiceBuy],
+        ["Сдвиг рынка между Pricing и приходом (выход − Pricing)", marketShift],
+        ["Фрахт, страховка и потери в пути", freight],
+        [`Демередж (ставка $${fmtInt(demRate)}/сут)`, demPerMt],
+        ["Цена реализации в порту выгрузки (выход)", destPrice],
+        ["Финансовый результат без свопа", netArbNoHedge],
+        ["Результат по бумажному свопу (hedge)", swapPnl],
+        ["Чистый результат с учётом свопа", netArbHedged]
+      ];
+      $("breakdown").innerHTML = rows.map(([name, val]) => `
+        <tr>
+          <td>${name}</td>
+          <td class="num">${fmt(val)}</td>
+          <td class="num">$${fmtInt(val * vol)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll(".presets button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".presets button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset];
+        Object.entries(p).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+        update();
+      });
+    });
+
+    document.querySelectorAll("input, select").forEach(el => {
+      el.addEventListener("input", update);
+      el.addEventListener("change", update);
+    });
+
+    update();
+  </script>
+</body>
+</html>
