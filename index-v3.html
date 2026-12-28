@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Granit Marine Bunker — портал по бункеровке и судовому топливу</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --navy: #0f2942;
+      --accent: #0b6fa4;
+      --accent-soft: #e6f3fa;
+      --text: #1c2b39;
+      --muted: #5a6d7e;
+      --border: #d8e2ec;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 64px;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: #b8cde0;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    nav a {
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: inline-block;
+    }
+    nav a:hover, nav a:focus {
+      background: #ffffff;
+      color: var(--navy);
+      font-weight: 600;
+    }
+    main {
+      padding: 18px 16px 28px;
+    }
+    section.page {
+      display: none;
+    }
+    section.page:target {
+      display: block;
+    }
+    #home {
+      display: block;
+    }
+    body:has(section.page:target) #home {
+      display: none;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: var(--navy);
+    }
+    p { margin: 0 0 10px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .hero-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      margin: 12px 0 14px;
+      border: 1px solid var(--border);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .tile {
+      display: block;
+      text-align: left;
+      text-decoration: none;
+      background: var(--accent-soft);
+      border: 1px solid #bfdcf0;
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--navy);
+    }
+    .tile strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+    .tile span {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .home-btn {
+      display: inline-block;
+      background: var(--navy);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--navy);
+      margin-bottom: 14px;
+    }
+    .home-btn-bottom {
+      margin-top: 16px;
+      margin-bottom: 0;
+    }
+    .floating-home {
+      display: none;
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      background: var(--navy);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 41, 66, 0.35);
+      z-index: 999;
+    }
+    body:has(section.page:target) .floating-home {
+      display: inline-block;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 560px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #edf3f8;
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .quote-date {
+      margin: 14px 0 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .note {
+      background: #fff9e8;
+      border: 1px solid #f0d793;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 8px 16px 24px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <a class="brand-title" href="#home">Granit Marine Bunker</a>
+        <div class="brand-sub">Справочник по судовому топливу и бункеровке</div>
+      </div>
+      <nav>
+        <a href="#home">Главная</a>
+        <a href="#specs">Спецификации и регламенты</a>
+        <a href="#params">Влияние параметров</a>
+        <a href="#tankers">Танкеры</a>
+        <a href="#hubs">Бункерные хабы</a>
+        <a href="#quotes">Котировки по датам</a>
+        <a href="#arb">Примеры арбитража</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="home" class="page">
+      <div class="card">
+        <h1>Бункеровка судов нефтепродуктами (Ship-to-Ship)</h1>
+        <p class="muted">Поставка дистиллятных и остаточных марок топлива с баржи и с берега, контроль документов MARPOL и расчёт экономики рейса.</p>
+
+        <svg class="hero-img" viewBox="0 0 800 280" role="img" aria-label="Схема заправки танкера с бункеровочной баржи">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#cfe6f7"/>
+              <stop offset="100%" stop-color="#eef6fc"/>
+            </linearGradient>
+            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1b6fa0"/>
+              <stop offset="100%" stop-color="#0f3d5e"/>
+            </linearGradient>
+          </defs>
+          <rect width="800" height="195" fill="url(#sky)"/>
+          <rect y="195" width="800" height="85" fill="url(#sea)"/>
+          <g>
+            <polygon points="75,155 470,155 450,205 95,205" fill="#172c40"/>
+            <rect x="75" y="148" width="395" height="7" fill="#a83232"/>
+            <rect x="105" y="102" width="68" height="46" rx="3" fill="#ffffff" stroke="#b9c7d4"/>
+            <rect x="115" y="112" width="48" height="10" fill="#2b5876"/>
+            <rect x="122" y="80" width="22" height="22" fill="#d97706"/>
+            <rect x="122" y="80" width="22" height="6" fill="#172c40"/>
+            <rect x="210" y="138" width="190" height="10" fill="#4f6478"/>
+            <text x="275" y="185" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700">MT TANKER</text>
+          </g>
+          <path d="M 410 142 C 455 110, 505 112, 545 156" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 410 142 C 455 110, 505 112, 545 156" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-dasharray="6,6"/>
+          <text x="435" y="108" fill="#0f2942" font-family="sans-serif" font-size="12" font-weight="600">Бункерный шланг (STS)</text>
+          <g>
+            <polygon points="525,168 725,168 712,205 538,205" fill="#244b6e"/>
+            <rect x="525" y="162" width="200" height="6" fill="#e07a24"/>
+            <rect x="652" y="134" width="46" height="28" rx="2" fill="#ffffff" stroke="#b9c7d4"/>
+            <rect x="556" y="148" width="76" height="14" rx="3" fill="#647d94"/>
+            <text x="562" y="191" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="700">BUNKER BARGE</text>
+          </g>
+        </svg>
+
+        <div class="grid">
+          <a class="tile" href="#specs">
+            <strong>Спецификации и регламенты</strong>
+            <span>ISO 8217:2024, лимиты серы ECA, BDN и вспышка SOLAS</span>
+          </a>
+          <a class="tile" href="#params">
+            <strong>Влияние параметров</strong>
+            <span>Что меняется при росте или снижении серы, плотности, вязкости и воды</span>
+          </a>
+          <a class="tile" href="#tankers">
+            <strong>Танкеры</strong>
+            <span>Классы тоннажа, скрубберы и выбор рабочей марки топлива</span>
+          </a>
+          <a class="tile" href="#hubs">
+            <strong>Бункерные хабы</strong>
+            <span>Ключевые узлы подачи с баржи и берега</span>
+          </a>
+          <a class="tile" href="#quotes">
+            <strong>Котировки по датам</strong>
+            <span>Собственные индикативные ориентиры по числам</span>
+          </a>
+          <a class="tile" href="#arb">
+            <strong>Примеры арбитража</strong>
+            <span>Учебные расчёты разницы закупки, баржи и фрахта</span>
+          </a>
+          <a class="tile" href="https://petroleum-marine-bunker.granit-marine.workers.dev/" target="_blank" rel="noopener">
+            <strong>Интерактивная карта →</strong>
+            <span>43 танкерных маршрута и зоны ECA (21.12.2026)</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="specs" class="page">
+      <div class="card">
+        <a class="home-btn" href="#home">← На главную</a>
+        <h1>Спецификации и регламенты</h1>
+        <p>Судовые нефтяные топлива делятся на дистилляты и остаточные марки по стандарту <strong>ISO 8217:2024</strong> и регулируются Приложением VI к конвенции <strong>MARPOL</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Группа топлива</th>
+                <th>Марки ISO 8217:2024</th>
+                <th>Предел серы (% m/m)</th>
+                <th>Где применяют</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Дистилляты (MGO / MDO)</td>
+                <td>DMX, DMA, DMZ, DMB (био: DFA, DFZ, DFB)</td>
+                <td>до 0,10% в ECA</td>
+                <td>Зоны ECA, стоянки в портах ЕС, вспомогательные дизели</td>
+              </tr>
+              <tr>
+                <td>Ультранизкосернистое (ULSFO)</td>
+                <td>остаточные и смесевые ≤ 0,10% S</td>
+                <td>до 0,10%</td>
+                <td>Альтернатива газойлю MGO внутри зон ECA</td>
+              </tr>
+              <tr>
+                <td>Очень низкосернистое (VLSFO)</td>
+                <td>остаточные ≤ 0,50% S (био: RF20–RF500)</td>
+                <td>до 0,50%</td>
+                <td>Основное топливо вне зон ECA без скруббера</td>
+              </tr>
+              <tr>
+                <td>Высокосернистое (HSFO)</td>
+                <td>RMG 380, RMK 500, RMK 700</td>
+                <td>до 3,50%</td>
+                <td>Только суда со скруббером (EGCS)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">
+          <strong>Обязательные документы:</strong> бункерная расписка <strong>BDN</strong> хранится на судне минимум 3 года, проба MARPOL — до израсходования партии (не менее 12 месяцев). Температура вспышки для обычных топлив — не ниже <strong>60 °C</strong> (для аварийного DMX — не ниже 43 °C), с 1 января 2026 года до подачи передаётся декларация соответствия SOLAS по вспышке.
+        </div>
+        <a class="home-btn home-btn-bottom" href="#home">← На главную</a>
+      </div>
+    </section>
+
+    <section id="params" class="page">
+      <div class="card">
+        <a class="home-btn" href="#home">← На главную</a>
+        <h1>Как изменение одного параметра меняет топливо и цену</h1>
+        <p class="muted">Простая шпаргалка для оценки паспорта качества (CoQ) и коммерческого предложения.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Параметр</th>
+                <th>Если стал выше</th>
+                <th>Если стал ниже</th>
+                <th>Влияние на судно и сделку</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Сера (% m/m)</strong></td>
+                <td>Выше 0,50% — нельзя без скруббера; выше 0,10% — нельзя в ECA</td>
+                <td>Подходит под более строгие экологические зоны</td>
+                <td>Чем ниже сера, тем дороже топливо (LSMGO и ULSFO дороже VLSFO, VLSFO дороже HSFO)</td>
+              </tr>
+              <tr>
+                <td><strong>Плотность при 15 °C (кг/м³)</strong></td>
+                <td>В 1 м³ больше тонн; выше лимита (991 RMG, 1010 RMK, 890 DMA) хуже сепарация воды</td>
+                <td>Меньше тонн в том же объёме танка</td>
+                <td>Бункер продают в тоннах, а меряют в объёме — ошибка в плотности искажает массу в BDN</td>
+              </tr>
+              <tr>
+                <td><strong>Вязкость (мм²/с)</strong></td>
+                <td>Топливо гуще: нужен сильнее подогрев перед двигателем</td>
+                <td>Топливо жиже: хуже смазка плунжеров насосов</td>
+                <td>Остаточные топлива меряют при 50 °C, дистилляты (DMA) — при 40 °C</td>
+              </tr>
+              <tr>
+                <td><strong>Температура вспышки (°C)</strong></td>
+                <td>Выше запас пожарной безопасности</td>
+                <td>Ниже 60 °C — не проходит SOLAS для обычных судовых двигателей</td>
+                <td>Обязательно вносится в BDN и предварительную декларацию поставщика</td>
+              </tr>
+              <tr>
+                <td><strong>Вода (%)</strong></td>
+                <td>Меньше энергии, риск коррозии и остановки двигателя</td>
+                <td>Чище сгорание и меньше нагрузка на фильтры</td>
+                <td>Вода не горит — покупатель платит за балласт вместо топлива</td>
+              </tr>
+              <tr>
+                <td><strong>Температура застывания (°C)</strong></td>
+                <td>На холоде топливо густеет в танках и трубопроводах</td>
+                <td>Проще перекачка зимой с меньшим расходом пара</td>
+                <td>Важно для северных рейсов и зимних бункеровок</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="home-btn home-btn-bottom" href="#home">← На главную</a>
+      </div>
+    </section>
+
+    <section id="tankers" class="page">
+      <div class="card">
+        <a class="home-btn" href="#home">← На главную</a>
+        <h1>Танкеры: классы тоннажа и выбор топлива</h1>
+        <p class="muted">Выбор марки зависит от наличия скруббера (EGCS) и прохождения судна через серные зоны ECA (лимит серы 0,10%).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Класс танкера</th>
+                <th>Типовой груз</th>
+                <th>Без скруббера (вне ECA / в ECA)</th>
+                <th>Со скруббером (EGCS)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>VLCC</td>
+                <td>Сырая нефть (дальние рейсы)</td>
+                <td>VLSFO / LSMGO или ULSFO</td>
+                <td>HSFO (в портах с запретом сброса — LSMGO)</td>
+              </tr>
+              <tr>
+                <td>Suezmax</td>
+                <td>Сырая нефть</td>
+                <td>VLSFO / LSMGO или ULSFO</td>
+                <td>HSFO</td>
+              </tr>
+              <tr>
+                <td>Aframax</td>
+                <td>Сырая нефть и тёмные нефтепродукты</td>
+                <td>VLSFO / LSMGO или ULSFO</td>
+                <td>HSFO</td>
+              </tr>
+              <tr>
+                <td>Panamax / DPP</td>
+                <td>Тёмные нефтепродукты (DPP)</td>
+                <td>VLSFO / LSMGO</td>
+                <td>HSFO</td>
+              </tr>
+              <tr>
+                <td>LR2 / LR1 CPP</td>
+                <td>Светлые нефтепродукты (CPP)</td>
+                <td>VLSFO / LSMGO</td>
+                <td>HSFO (при установленном EGCS)</td>
+              </tr>
+              <tr>
+                <td>MR / Small CPP</td>
+                <td>Светлые нефтепродукты, короткие плечи</td>
+                <td>VLSFO / LSMGO</td>
+                <td>Обычно без скруббера</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">
+          В Средиземном море лимит серы <strong>0,10%</strong> действует с 1 мая 2025 года. В Канадской Арктике и Норвежском море обязательный порог <strong>0,10%</strong> вступает в силу с 1 марта 2027 года.
+        </div>
+        <a class="home-btn home-btn-bottom" href="#home">← На главную</a>
+      </div>
+    </section>
+
+    <section id="hubs" class="page">
+      <div class="card">
+        <a class="home-btn" href="#home">← На главную</a>
+        <h1>Бункерные хабы</h1>
+        <p class="muted">Базовый список узлов — присылайте свои порты, рейды и условия подачи, и раздел обновится.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Хаб / регион</th>
+                <th>Способ подачи</th>
+                <th>Основные марки</th>
+                <th>Примечание по ECA</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>ARA (Роттердам / Антверпен)</td>
+                <td>Баржа (STS), терминал</td>
+                <td>VLSFO, LSMGO, ULSFO, HSFO</td>
+                <td>Внутри зоны ECA Северного моря (0,10%)</td>
+              </tr>
+              <tr>
+                <td>Гибралтар / Альхесирас</td>
+                <td>Баржа (STS) на рейде</td>
+                <td>VLSFO, LSMGO, HSFO</td>
+                <td>Вход в Средиземное море (ECA 0,10%)</td>
+              </tr>
+              <tr>
+                <td>Фуджейра</td>
+                <td>Баржа (STS)</td>
+                <td>VLSFO, LSMGO, HSFO</td>
+                <td>Вне зоны ECA (глобальный лимит 0,50%)</td>
+              </tr>
+              <tr>
+                <td>Сингапур</td>
+                <td>Баржа (STS)</td>
+                <td>VLSFO, LSMGO, HSFO</td>
+                <td>Вне зоны ECA (глобальный лимит 0,50%)</td>
+              </tr>
+              <tr>
+                <td>Хьюстон / Мексиканский залив</td>
+                <td>Баржа (STS), терминал</td>
+                <td>VLSFO, LSMGO, HSFO</td>
+                <td>Североамериканская зона ECA (0,10%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="home-btn home-btn-bottom" href="#home">← На главную</a>
+      </div>
+    </section>
+
+    <section id="quotes" class="page">
+      <div class="card">
+        <a class="home-btn" href="#home">← На главную</a>
+        <h1>Индикативные котировки по датам</h1>
+        <p class="muted">Демонстрационная структура: исходные подписные файлы S&amp;P Global Platts здесь не публикуются, сюда подставляются ваши собственные индикативные ориентиры в $/т.</p>
+
+        <div class="quote-date">Дата: 21.12.2026</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Хаб (пример)</th>
+                <th>VLSFO ($/т)</th>
+                <th>LSMGO ($/т)</th>
+                <th>HSFO ($/т)</th>
+                <th>Условие</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Роттердам</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>Delivered (баржа)</td>
+              </tr>
+              <tr>
+                <td>Фуджейра</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>Delivered (баржа)</td>
+              </tr>
+              <tr>
+                <td>Сингапур</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>Delivered (баржа)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="quote-date">Дата: 24.12.2026</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Хаб (пример)</th>
+                <th>VLSFO ($/т)</th>
+                <th>LSMGO ($/т)</th>
+                <th>HSFO ($/т)</th>
+                <th>Условие</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Роттердам</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>Delivered (баржа)</td>
+              </tr>
+              <tr>
+                <td>Фуджейра</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>Delivered (баржа)</td>
+              </tr>
+              <tr>
+                <td>Сингапур</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>подставить</td>
+                <td>Delivered (баржа)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="home-btn home-btn-bottom" href="#home">← На главную</a>
+      </div>
+    </section>
+
+    <section id="arb" class="page">
+      <div class="card">
+        <a class="home-btn" href="#home">← На главную</a>
+        <h1>Примеры расчёта арбитража (учебные цифры)</h1>
+        <p class="muted">Схема показывает, как сравнивать два порта бункеровки или поставку с баржи против альтернативного хаба на партии 1 000 тонн VLSFO.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Статья расчёта</th>
+                <th>Порт А (учебный пример)</th>
+                <th>Порт Б (учебный пример)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Цена топлива на терминале (FOB)</td>
+                <td>$540 / т</td>
+                <td>$562 / т</td>
+              </tr>
+              <tr>
+                <td>Подача с баржи (barging)</td>
+                <td>+$14 / т</td>
+                <td>+$10 / т</td>
+              </tr>
+              <tr>
+                <td>Дополнительный заход / отклонение судна</td>
+                <td>+$11 / т</td>
+                <td>$0 / т</td>
+              </tr>
+              <tr>
+                <td><strong>Полная приведённая стоимость</strong></td>
+                <td><strong>$565 / т</strong></td>
+                <td><strong>$572 / т</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Итого на партию 1 000 т</strong></td>
+                <td><strong>$565 000 (выгоднее на $7 000)</strong></td>
+                <td><strong>$572 000</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="home-btn home-btn-bottom" href="#home">← На главную</a>
+      </div>
+    </section>
+  </main>
+
+  <a class="floating-home" href="#home">← На главную</a>
+
+  <footer>Granit Marine Bunker · Автономная HTML-версия без внешних зависимостей</footer>
+</body>
+</html>

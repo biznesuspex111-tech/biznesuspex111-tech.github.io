@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Схема топливной системы DMA: Cloud Point, CFPP и Pour Point</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #1e293b;
+  }
+  h1 {
+    font-size: 21px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+  .controls {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+  }
+  .slider-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .temp-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .temp-value {
+    font-size: 32px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+  }
+  .overall-badge {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .badge-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+  .badge-cp { background: rgba(250, 204, 21, 0.16); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.45); }
+  .badge-cfpp { background: rgba(249, 115, 22, 0.18); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.5); }
+  .badge-pp { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.55); }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .presets button {
+    background: #0f172a;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .presets button:hover {
+    border-color: #38bdf8;
+    color: #f8fafc;
+  }
+  .presets button.active {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+    font-weight: 600;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ef4444 0%, #ef4444 25%, #f97316 55%, #facc15 62%, #22c55e 100%);
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f8fafc;
+    border: 3px solid #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+  }
+  .thresholds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #334155;
+    font-size: 12px;
+  }
+  .th-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .th-item input[type="number"] {
+    width: 64px;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .diagram-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+    overflow-x: auto;
+  }
+  svg {
+    width: 100%;
+    min-width: 820px;
+    height: auto;
+    display: block;
+  }
+  .nodes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .node-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-left: 4px solid #22c55e;
+    border-radius: 10px;
+    padding: 13px 14px;
+  }
+  .node-card.cp { border-left-color: #facc15; }
+  .node-card.cfpp { border-left-color: #f97316; }
+  .node-card.pp { border-left-color: #ef4444; }
+  .node-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 3px;
+  }
+  .node-status {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .node-desc {
+    font-size: 12.5px;
+    color: #cbd5e1;
+  }
+  .footnote {
+    font-size: 12px;
+    color: #94a3b8;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  @keyframes flowDash {
+    to { stroke-dashoffset: -28; }
+  }
+  .pipe-flow {
+    stroke-dasharray: 8 6;
+    animation: flowDash 0.9s linear infinite;
+  }
+  .pipe-slow {
+    stroke-dasharray: 8 6;
+    animation: flowDash 2.6s linear infinite;
+  }
+  .pipe-stop {
+    stroke-dasharray: 4 6;
+    animation: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Топливная система судна (DMA): влияние CP, CFPP и Pour Point</h1>
+      <div class="subtitle">ISO 8217:2024 (Таблица 1): для DMA предел Pour Point макс. −6 °C (зима) и 0 °C (лето); Cloud Point и CFPP указываются в паспорте</div>
+    </div>
+    <div class="presets" id="presetBar">
+      <button type="button" data-preset="plain">Обычный DMA (+3 / +2 / −6 °C)</button>
+      <button type="button" data-preset="cfi">С депрессорной присадкой (+3 / −8 / −15 °C)</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="slider-top">
+      <div class="temp-readout">
+        <span>Температура топлива:</span>
+        <span class="temp-value" id="tempLabel">+8 °C</span>
+        <span class="overall-badge badge-ok" id="overallBadge">Штатная прокачка</span>
+      </div>
+      <div class="presets">
+        <button type="button" onclick="setTemp(10)">+10 °C</button>
+        <button type="button" onclick="setTemp(3)">+3 °C (CP)</button>
+        <button type="button" onclick="setTemp(2)">+2 °C (CFPP)</button>
+        <button type="button" onclick="setTemp(-6)">−6 °C (PP)</button>
+        <button type="button" onclick="setTemp(-10)">−10 °C</button>
+      </div>
+    </div>
+    <input type="range" id="tempSlider" min="-16" max="15" step="1" value="8">
+    <div class="thresholds">
+      <div class="th-item">
+        <div>
+          <strong style="color:#facc15">Cloud Point (ISO 3015)</strong><br>
+          <span style="color:#94a3b8">Первые кристаллы парафина</span>
+        </div>
+        <label><input type="number" id="cpInput" value="3" min="-25" max="20"> °C</label>
+      </div>
+      <div class="th-item">
+        <div>
+          <strong style="color:#fb923c">CFPP (EN 116 / EN 16329)</strong><br>
+          <span style="color:#94a3b8">Забивание сетки и фильтров</span>
+        </div>
+        <label><input type="number" id="cfppInput" value="2" min="-30" max="20"> °C</label>
+      </div>
+      <div class="th-item">
+        <div>
+          <strong style="color:#f87171">Pour Point (ISO 3016)</strong><br>
+          <span style="color:#94a3b8">Потеря текучести в трубе/танке</span>
+        </div>
+        <label><input type="number" id="ppInput" value="-6" min="-35" max="15"> °C</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="diagram-card">
+    <svg viewBox="0 0 980 280" role="img" aria-label="Схема судовой топливной системы от танка хранения до двигателя">
+      <rect x="0" y="0" width="980" height="280" rx="10" fill="#0f172a"/>
+
+      <line id="pipe1" x1="175" y1="190" x2="255" y2="190" stroke="#22c55e" stroke-width="10" stroke-linecap="round"/>
+      <line id="pipe1Flow" x1="175" y1="190" x2="255" y2="190" stroke="#e2e8f0" stroke-width="3" class="pipe-flow"/>
+
+      <line id="pipe2" x1="345" y1="190" x2="415" y2="190" stroke="#22c55e" stroke-width="10" stroke-linecap="round"/>
+      <line id="pipe2Flow" x1="345" y1="190" x2="415" y2="190" stroke="#e2e8f0" stroke-width="3" class="pipe-flow"/>
+
+      <polyline id="pipe3" points="505,190 540,190 540,115 570,115" fill="none" stroke="#22c55e" stroke-width="10" stroke-linejoin="round"/>
+      <polyline id="pipe3Flow" points="505,190 540,190 540,115 570,115" fill="none" stroke="#e2e8f0" stroke-width="3" class="pipe-flow"/>
+
+      <line id="pipe4" x1="690" y1="115" x2="735" y2="115" stroke="#22c55e" stroke-width="10" stroke-linecap="round"/>
+      <line id="pipe4Flow" x1="690" y1="115" x2="735" y2="115" stroke="#e2e8f0" stroke-width="3" class="pipe-flow"/>
+
+      <polyline id="pipe5" points="825,115 855,115 855,180 870,180" fill="none" stroke="#22c55e" stroke-width="10" stroke-linejoin="round"/>
+      <polyline id="pipe5Flow" points="825,115 855,115 855,180 870,180" fill="none" stroke="#e2e8f0" stroke-width="3" class="pipe-flow"/>
+
+      <rect id="tankBox" x="28" y="65" width="147" height="150" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <rect id="tankFuel" x="32" y="102" width="139" height="109" rx="5" fill="#0284c7" opacity="0.45"/>
+      <rect id="tankWax" x="32" y="192" width="139" height="19" rx="4" fill="#facc15" opacity="0"/>
+      <g id="waxDots" opacity="0" fill="#fef08a">
+        <circle cx="52" cy="128" r="2.6"/><circle cx="80" cy="144" r="2.2"/><circle cx="115" cy="132" r="2.8"/>
+        <circle cx="144" cy="152" r="2.5"/><circle cx="64" cy="168" r="3"/><circle cx="102" cy="176" r="2.6"/>
+        <circle cx="136" cy="180" r="2.8"/><circle cx="155" cy="136" r="2.2"/><circle cx="48" cy="182" r="2.5"/>
+      </g>
+      <text x="101" y="48" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">1. Танк хранения</text>
+      <text id="tankTag" x="101" y="238" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">Прозрачное</text>
+
+      <rect id="coarseBox" x="255" y="142" width="90" height="96" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <line x1="278" y1="154" x2="278" y2="226" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+      <line x1="300" y1="154" x2="300" y2="226" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+      <line x1="322" y1="154" x2="322" y2="226" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+      <rect id="coarsePlug" x="266" y="152" width="68" height="76" rx="4" fill="#f97316" opacity="0"/>
+      <text x="300" y="128" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">2. Грубый фильтр</text>
+      <text id="coarseTag" x="300" y="256" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">Чистая сетка</text>
+
+      <circle id="pumpBox" cx="460" cy="190" r="45" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <polygon points="448,172 482,190 448,208" fill="#38bdf8" id="pumpTri"/>
+      <text x="460" y="132" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">3. Насос</text>
+      <text id="pumpTag" x="460" y="256" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">Нормальное давление</text>
+
+      <rect id="dayBox" x="570" y="65" width="120" height="100" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <rect id="dayFuel" x="574" y="92" width="112" height="69" rx="5" fill="#0284c7" opacity="0.45"/>
+      <rect id="dayWax" x="574" y="146" width="112" height="15" rx="4" fill="#facc15" opacity="0"/>
+      <text x="630" y="48" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">4. Расходный танк</text>
+      <text id="dayTag" x="630" y="186" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">Без расслоения</text>
+
+      <rect id="fineBox" x="735" y="67" width="90" height="96" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <line x1="752" y1="77" x2="752" y2="153" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <line x1="766" y1="77" x2="766" y2="153" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <line x1="780" y1="77" x2="780" y2="153" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <line x1="794" y1="77" x2="794" y2="153" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <line x1="808" y1="77" x2="808" y2="153" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <rect id="finePlug" x="744" y="75" width="72" height="80" rx="4" fill="#f97316" opacity="0"/>
+      <text x="780" y="48" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">5. Тонкий фильтр</text>
+      <text id="fineTag" x="780" y="186" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">Свободный проход</text>
+
+      <rect id="engBox" x="870" y="128" width="84" height="104" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <text x="912" y="176" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">6. ТНВД</text>
+      <text x="912" y="193" text-anchor="middle" fill="#94a3b8" font-size="11">и дизель</text>
+      <text id="engTag" x="912" y="254" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">Работает ровно</text>
+    </svg>
+  </section>
+
+  <section class="nodes-grid" id="nodesGrid"></section>
+
+  <div class="footnote">
+    <strong>Справочно по ISO 8217:2024 (брошюра Chevron, январь 2026):</strong> для дистиллята DMA жёстко нормируется только верхняя температура застывания (Pour Point: до −6 °C зимой и до 0 °C летом, ISO 3016; воспроизводимость R = 6,6 °C), а Cloud Point (ISO 3015; R = 4 °C) и CFPP (EN 116 / EN 16329) обязательно указываются в паспорте (Report). Соблюдение Pour Point не гарантирует работу в любом климате, если кристаллы парафина уже выпадают и забивают фильтры.
+  </div>
+</div>
+
+<script>
+  const tempSlider = document.getElementById("tempSlider");
+  const tempLabel = document.getElementById("tempLabel");
+  const overallBadge = document.getElementById("overallBadge");
+  const cpInput = document.getElementById("cpInput");
+  const cfppInput = document.getElementById("cfppInput");
+  const ppInput = document.getElementById("ppInput");
+  const nodesGrid = document.getElementById("nodesGrid");
+
+  function fmt(t) {
+    return (t > 0 ? "+" : "") + t + " °C";
+  }
+
+  function setTemp(t) {
+    tempSlider.value = t;
+    render();
+  }
+
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (btn.dataset.preset === "plain") {
+        cpInput.value = 3;
+        cfppInput.value = 2;
+        ppInput.value = -6;
+      } else {
+        cpInput.value = 3;
+        cfppInput.value = -8;
+        ppInput.value = -15;
+      }
+      render();
+    });
+  });
+  document.querySelector('[data-preset="plain"]').classList.add("active");
+
+  [tempSlider, cpInput, cfppInput, ppInput].forEach(el => el.addEventListener("input", render));
+
+  function colorFor(state) {
+    if (state === "pp") return "#ef4444";
+    if (state === "cfpp") return "#f97316";
+    if (state === "cp") return "#facc15";
+    return "#22c55e";
+  }
+
+  function textColorFor(state) {
+    if (state === "pp") return "#f87171";
+    if (state === "cfpp") return "#fb923c";
+    if (state === "cp") return "#facc15";
+    return "#4ade80";
+  }
+
+  function render() {
+    const t = Number(tempSlider.value);
+    const cp = Number(cpInput.value);
+    const cfpp = Number(cfppInput.value);
+    const pp = Number(ppInput.value);
+
+    tempLabel.textContent = fmt(t);
+
+    let state = "ok";
+    if (t <= pp) state = "pp";
+    else if (t <= cfpp) state = "cfpp";
+    else if (t <= cp) state = "cp";
+
+    const mainColor = colorFor(state);
+    const labelColor = textColorFor(state);
+
+    overallBadge.className = "overall-badge badge-" + state;
+    if (state === "ok") overallBadge.textContent = "Штатная прокачка (выше Cloud Point)";
+    if (state === "cp") overallBadge.textContent = "Выпадают кристаллы парафина (ниже Cloud Point)";
+    if (state === "cfpp") overallBadge.textContent = "Забиваются сетки и фильтры (ниже CFPP)";
+    if (state === "pp") overallBadge.textContent = "Потеря текучести / пробка (ниже Pour Point)";
+
+    ["pipe1", "pipe2", "pipe3", "pipe4", "pipe5"].forEach(id => {
+      document.getElementById(id).setAttribute("stroke", mainColor);
+    });
+    ["pipe1Flow", "pipe2Flow", "pipe3Flow", "pipe4Flow", "pipe5Flow"].forEach(id => {
+      const el = document.getElementById(id);
+      el.setAttribute("class", state === "pp" ? "pipe-stop" : state === "cfpp" ? "pipe-slow" : "pipe-flow");
+    });
+
+    ["tankBox", "coarseBox", "pumpBox", "dayBox", "fineBox", "engBox"].forEach(id => {
+      document.getElementById(id).setAttribute("stroke", mainColor);
+    });
+
+    document.getElementById("waxDots").setAttribute("opacity", state === "ok" ? "0" : "0.95");
+    document.getElementById("tankWax").setAttribute("opacity", state === "ok" ? "0" : state === "cp" ? "0.45" : "0.85");
+    document.getElementById("dayWax").setAttribute("opacity", state === "ok" ? "0" : state === "cp" ? "0.35" : "0.75");
+    document.getElementById("coarsePlug").setAttribute("opacity", state === "cfpp" ? "0.55" : state === "pp" ? "0.8" : "0");
+    document.getElementById("finePlug").setAttribute("opacity", state === "cfpp" ? "0.72" : state === "pp" ? "0.9" : "0");
+    document.getElementById("pumpTri").setAttribute("fill", mainColor);
+
+    const tags = {
+      ok: ["Прозрачное", "Чистая сетка", "Нормальное давление", "Без расслоения", "Свободный проход", "Работает ровно"],
+      cp: ["Мутнеет, осадок", "Взвесь в потоке", "Качает с взвесью", "Копится парафин", "Растёт перепад", "Пока работает"],
+      cfpp: ["Густой донный слой", "Сетка забивается", "Падает всасывание", "Слабый приток", "Перекрыт парафином", "Падение давления"],
+      pp: ["Застыло у забора", "Пробка в трубе", "Нет подачи / воздух", "Потеря подвижности", "Полная блокировка", "Остановка дизеля"]
+    }[state];
+
+    ["tankTag", "coarseTag", "pumpTag", "dayTag", "fineTag", "engTag"].forEach((id, i) => {
+      const el = document.getElementById(id);
+      el.textContent = tags[i];
+      el.setAttribute("fill", labelColor);
+    });
+
+    const details = [
+      {
+        title: "1. Танк хранения",
+        status: tags[0],
+        desc: state === "ok"
+          ? "Топливо выше Cloud Point: парафины полностью растворены, состав по высоте танка однородный."
+          : state === "cp"
+          ? "Ниже Cloud Point кристаллы тяжёлых н-парафинов мутнят топливо и начинают оседать на днище у приёмного патрубка."
+          : state === "cfpp"
+          ? "Внизу танка скапливается плотная парафиновая взвесь, которую насос затягивает в магистраль."
+          : "Ниже Pour Point топливо теряет текучесть и перестаёт подтекать к приёмному колодцу без обогрева."
+      },
+      {
+        title: "2. Всасывающая труба и грубый фильтр",
+        status: tags[1],
+        desc: state === "ok"
+          ? "Сопротивление на сетке грязевика минимальное, поток идёт свободно."
+          : state === "cp"
+          ? "Парафиновая взвесь проходит через крупную сетку, но начинает осаждаться на холодных стенках трубы."
+          : state === "cfpp"
+          ? "На уровне CFPP кристаллы парафина забивают ячейки сетки перед насосом и резко поднимают вакуум."
+          : "При остановке перекачки остаток DMA в холодной трубе встаёт сплошной пробкой."
+      },
+      {
+        title: "3. Перекачивающий насос",
+        status: tags[2],
+        desc: state === "ok"
+          ? "Насос работает с расчётной подачей и без подсоса воздуха."
+          : state === "cp"
+          ? "Насос перемалывает и гонит дальше кристаллы парафина; если расходный танк холодный, они снова оседают."
+          : state === "cfpp"
+          ? "Из-за забитой приёмной сетки падает давление всасывания, появляются рывки и кавитация."
+          : "Насос не может сдвинуть загустевший продукт или крутит воздух вокруг воронки."
+      },
+      {
+        title: "4. Расходный танк",
+        status: tags[3],
+        desc: state === "ok"
+          ? "Запас чистого топлива стабилен, расслоения по высоте нет."
+          : state === "cp"
+          ? "Если в расходном танке температура ниже Cloud Point, парафин продолжает выпадать и накапливаться."
+          : state === "cfpp"
+          ? "Подпитка из танка хранения проседает из-за сопротивления на фильтрах перекачки."
+          : "Без подогрева топливо в расходном танке теряет подвижность."
+      },
+      {
+        title: "5. Тонкий фильтр перед двигателем",
+        status: tags[4],
+        desc: state === "ok"
+          ? "Фильтрующий элемент чистый, давление перед ТНВД в норме."
+          : state === "cp"
+          ? "Мелкие кристаллы парафина постепенно садятся на штору фильтра и ускоряют рост перепада."
+          : state === "cfpp"
+          ? "Главное узкое место: мелкая ячейка перекрывается парафином быстрее всего, поток резко падает."
+          : "Топливо застыло прямо в корпусе фильтра и трубках низкого давления."
+      },
+      {
+        title: "6. ТНВД и дизельный двигатель",
+        status: tags[5],
+        desc: state === "ok"
+          ? "Стабильная подача и распыл топлива."
+          : state === "cp"
+          ? "Пока фильтры пропускают поток, двигатель работает, но запас по перепаду давления сокращается."
+          : state === "cfpp"
+          ? "Падение давления на входе в ТНВД ведёт к просадке мощности, переходу на резерв или остановке."
+          : "Холодный пуск и работа невозможны до отогрева магистрали, фильтров и замены фильтроэлементов."
+      }
+    ];
+
+    nodesGrid.innerHTML = details.map(d => `
+      <article class="node-card ${state}">
+        <div class="node-title">${d.title}</div>
+        <div class="node-status" style="color:${labelColor}">${d.status}</div>
+        <div class="node-desc">${d.desc}</div>
+      </article>
+    `).join("");
+  }
+
+  render();
+</script>
+</body>
+</html>

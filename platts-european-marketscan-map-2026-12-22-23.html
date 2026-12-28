@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Platts European Marketscan (22–23 дек. 2026) — Карта сделок</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #0b1220;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #334155;
+      --bid: #22c55e;
+      --offer: #f59e0b;
+      --ref: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1220;
+    }
+    header h1 { margin: 0 0 4px; font-size: 18px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn.active { border-color: #60a5fa; background: #1d4ed8; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      padding: 14px 18px 24px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    svg.map {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #0a192f;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      gap: 6px 10px;
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
+    }
+    .kv:last-child { border-bottom: none; }
+    .k { color: var(--muted); }
+    .list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .item {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .item.selected { border-color: #60a5fa; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 6px;
+      color: #0b1220;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Карта сделок Platts European Marketscan (22–23 декабря 2026)</h1>
+    <p>Технические параметры, стандарты (ISO / EN / FOD / DEF STAN), коды Platts и коммерческие условия</p>
+  </header>
+
+  <div class="filters">
+    <button class="btn active" data-filter="all">Все (7)</button>
+    <button class="btn" data-filter="bid">Покупка / Bid</button>
+    <button class="btn" data-filter="offer">Продажа / Offer</button>
+    <button class="btn" data-filter="ref">Ориентир котировки</button>
+  </div>
+
+  <div class="layout">
+    <div class="box">
+      <svg id="map" class="map" viewBox="0 0 700 460" aria-label="Карта портов Европы и Средиземноморья">
+        <defs>
+          <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+            <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="700" height="460" fill="url(#grid)" />
+        <path d="M90,260 L150,240 L210,190 L260,150 L315,130 L380,105 L445,115 L520,130 L560,210 L500,265 L430,275 L395,320 L355,335 L330,295 L265,295 L210,335 L125,330 Z"
+              fill="#172554" stroke="#334155" stroke-width="1.5" opacity="0.85"/>
+        <path d="M235,345 L335,340 L410,365 L525,365 L615,380 L615,445 L235,445 Z"
+              fill="#1e293b" stroke="#334155" stroke-width="1.5" opacity="0.7"/>
+        <g id="pins"></g>
+      </svg>
+      <div class="legend">
+        <span><span class="dot" style="background: var(--bid)"></span>Bid (покупка)</span>
+        <span><span class="dot" style="background: var(--offer)"></span>Offer (продажа)</span>
+        <span><span class="dot" style="background: var(--ref)"></span>Котировочный ориентир</span>
+      </div>
+      <div id="list" class="list"></div>
+    </div>
+
+    <div class="box">
+      <div id="title"></div>
+      <div class="tabs">
+        <button class="btn active" data-tab="tech">Технические аспекты</button>
+        <button class="btn" data-tab="comm">Коммерческие аспекты</button>
+      </div>
+      <div id="details"></div>
+    </div>
+  </div>
+
+  <script>
+    const deals = [
+      {
+        id: "rostock",
+        kind: "bid",
+        kindLabel: "BID • Покупка",
+        port: "Rostock (Германия)",
+        product: "ULSD 10 ppm German Winter",
+        company: "BP",
+        code: "AAVBG00",
+        lat: 54.15, lon: 12.10,
+        tech: {
+          "Код Platts": "AAVBG00 (ULSD 10ppmS CIF NWE Cargo)",
+          "Стандарт / ISO": "EN 590 / DIN EN 590 (методы EN ISO 2719, 3675, 12185, 20846, 20884)",
+          "Ключевые параметры": "Плотность макс. 0,842 кг/л; вспышка мин. 60 °C; Clear & Bright; Bio Free",
+          "Климат и логика": "Зимний пояс Германии (морозы); без FAME на море под дальнейший блендинг на терминале",
+          "Веттинг судов": "BP / Shell / Total"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 22.12.2026, стр. 16",
+          "Объём": "27 000 т (+ OPTOL 0–6 000 т)",
+          "Базис / опционы": "CIF Rostock (Гамбург–Бордо, Сев. Испания, Польша, UK, Ирландия)",
+          "Заключение": "22 декабря 2026 г. (окно MOC)",
+          "Отгрузка / поставка": "11–15 января 2027 г.",
+          "Ценообразование": "1–10 января 2027 г. (+$1,00/т); OPTOL по COD (+$3,00/т)",
+          "Оплата": "По GTC BP (стандартно TT USD 30 дней от B/L или COD)"
+        }
+      },
+      {
+        id: "augusta",
+        kind: "offer",
+        kindLabel: "OFFER • Продажа",
+        port: "Augusta (Италия)",
+        product: "Prem Unl 10 ppm (бензин)",
+        company: "BP",
+        code: "AAWZA00",
+        lat: 37.23, lon: 15.22,
+        tech: {
+          "Код Platts": "AAWZA00 (Prem Unl 10ppm FOB Med Cargo)",
+          "Стандарт / ISO": "EN 228 и REACH (методы EN ISO 5164, 5163, 20846, 20884, 3675, 12185)",
+          "Ключевые параметры": "RON/MON мин. 95/85; сера макс. 10 ppm; RVP макс. 80 кПа; база плотности 0,755",
+          "Климат и логика": "Средиземноморский пояс; контроль паровых пробок (RVP ≤ 80 кПа) и пересчёт плотности",
+          "Веттинг судов": "По стандартным требованиям FOB Med"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 23.12.2026, стр. 8",
+          "Объём": "27 000 т (+ OPTOL 0–6 000 т)",
+          "Базис": "FOB Augusta",
+          "Заключение": "23 декабря 2026 г. (окно MOC)",
+          "Погрузка": "3–7 января 2027 г.",
+          "Ценообразование": "H1 Jan (+$6,00/т); OPTOL B/L + 3 котировки (+$8,00/т)",
+          "Оплата": "По GTC BP (стандартно TT USD 30 дней от B/L)"
+        }
+      },
+      {
+        id: "lapallice",
+        kind: "bid",
+        kindLabel: "BID • Покупка",
+        port: "La Pallice (Франция)",
+        product: "Gasoil 0.1% (French FOD)",
+        company: "Trafigura",
+        code: "AAYWS00",
+        lat: 46.16, lon: -1.22,
+        tech: {
+          "Код Platts": "AAYWS00 (Gasoil 0.1%S CIF NWE Cargo)",
+          "Стандарт / ISO": "Французский стандарт печного топлива FOD (методы испытаний ISO/EN)",
+          "Ключевые параметры": "Сера до 0,1% (1 000 ppm); меркаптаны макс. 25 ppm",
+          "Климат и логика": "Зимний отопительный сезон Франции; ограничение запаха и коррозии (меркаптаны)",
+          "Веттинг судов": "Total / BP / Exxon"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 23.12.2026, стр. 14",
+          "Объём": "18 000 т (+ OPTOL 0–4 000 т)",
+          "Базис / опционы": "CIF La Pallice (Гамбург–Бордо, Сев. Испания, ECUK)",
+          "Заключение": "23 декабря 2026 г. (окно MOC)",
+          "Поставка": "10–14 января 2027 г.",
+          "Ценообразование": "Deemed 10–16 января 2027 г. (+$20,00/т); OPTOL по COD (+$15,00/т)",
+          "Оплата": "По GTC (стандартно TT USD 30 дней от B/L или COD)"
+        }
+      },
+      {
+        id: "malta",
+        kind: "offer",
+        kindLabel: "OFFER • Продажа",
+        port: "Malta (Мальта)",
+        product: "HSFO RMG 380 (3,5% S)",
+        company: "GLTD",
+        code: "PUAAY00",
+        lat: 35.90, lon: 14.51,
+        tech: {
+          "Код Platts": "PUAAY00 (Fuel oil 3.5% CIF Med Cargo)",
+          "Стандарт / ISO": "ISO 8217:2010, марка RMG 380",
+          "Ключевые параметры": "Сера макс. 3,5%; сероводород H2S в жидкой фазе макс. 2 ppm",
+          "Климат и логика": "Бункерный хаб Средиземноморья для судов со скрубберами; жёсткий лимит H2S",
+          "Веттинг судов": "Cepsa / Repsol / Exxon"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 22.12.2026, стр. 19",
+          "Объём": "27 000 т (+ OPTOL 0–6 000 т)",
+          "Базис": "CIF basis Malta (средиземноморские опционы кроме исключений)",
+          "Заключение": "22 декабря 2026 г. (окно MOC)",
+          "Поставка": "1–5 января 2027 г.",
+          "Ценообразование": "18–29 января 2027 г. включительно (−$3,00/т); OPTOL 3 котировки после COD (−$3,00/т)",
+          "Оплата": "По GTC (стандартно TT USD 30 дней от B/L или COD)"
+        }
+      },
+      {
+        id: "rdam_jet",
+        kind: "offer",
+        kindLabel: "OFFER • Продажа",
+        port: "Rotterdam (Нидерланды)",
+        product: "Jet A-1 (авиакеросин)",
+        company: "Centalion",
+        code: "PJAAU00",
+        lat: 52.10, lon: 4.10,
+        tech: {
+          "Код Platts": "PJAAU00 (Jet CIF NWE Cargo; mid 23.12 = $1 024,00/т)",
+          "Стандарт / ISO": "DEF STAN 91-091 и JFSCL latest issue (возможно исключение по электропроводности)",
+          "Ключевые параметры": "Авиационный керосин Jet A-1 на дату B/L",
+          "Климат и логика": "Крупнейший авиационный и распределительный хаб ARA",
+          "Веттинг судов": "Torm Kirsten"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 23.12.2026, стр. 13",
+          "Объём": "27 000 т (+ OPTOL 0–6 000 т)",
+          "Базис": "CIF basis Rotterdam",
+          "Заключение": "23 декабря 2026 г. (окно MOC)",
+          "Поставка": "2–6 января 2027 г.",
+          "Ценообразование": "CCM 1–31 января 2027 г. ($0,00/т); OPTOL по COD ($0,00/т)",
+          "Оплата": "По GTC (стандартно TT USD 30 дней от B/L или COD)"
+        }
+      },
+      {
+        id: "rdam_vlsfo",
+        kind: "offer",
+        kindLabel: "OFFER • Продажа",
+        port: "Rotterdam (Нидерланды)",
+        product: "Marine Fuel 0.5% (VLSFO баржи)",
+        company: "Shell / Vitol / Total",
+        code: "PUMFD00",
+        lat: 51.65, lon: 4.85,
+        tech: {
+          "Код Platts": "PUMFD00 (Marine Fuel 0.5% FOB Rdam barge; mid 23.12 = $561,50/т)",
+          "Стандарт / ISO": "ISO 8217 (судовое топливо с серой до 0,5%)",
+          "Ключевые параметры": "Сера макс. 0,50% (соответствие IMO 2020 вне SECA)",
+          "Климат и логика": "Баржевая бункеровка в хабе Роттердам–Антверпен"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 23.12.2026, стр. 17",
+          "Объём": "Баржи по 2 000 т",
+          "Базис": "FOB Rotterdam (для PUMFD00: Rotterdam–Antwerp)",
+          "Заключение": "23 декабря 2026 г. (окно MOC)",
+          "Окна поставки": "FE 30.12–03.01 ($569–571/т), MW 01–05.01 ($565–567/т), BE 03–07.01 ($562–567/т)",
+          "Оплата": "По GTC (стандартно TT USD 30 дней)"
+        }
+      },
+      {
+        id: "med_vlsfo",
+        kind: "ref",
+        kindLabel: "ORIENTIR • Котировка",
+        port: "Mediterranean (CIF Med)",
+        product: "Marine Fuel 0.5% (VLSFO карго)",
+        company: "Оценка Platts",
+        code: "MFCMM00",
+        lat: 39.20, lon: 9.10,
+        tech: {
+          "Код Platts": "MFCMM00 (Marine Fuel 0.5% CIF Med cargo; mid 23.12 = $608,00/т)",
+          "Стандарт / ISO": "ISO 8217 (судовое топливо с серой до 0,5%)",
+          "Ключевые параметры": "Сера макс. 0,50%",
+          "Климат и логика": "Средиземноморский карговый ориентир бункеровочного рынка"
+        },
+        comm: {
+          "Источник": "Platts European Marketscan, 23.12.2026, стр. 3 и 18",
+          "Статус в окне MOC": "23.12.2026 без заявок и сделок (оценка по связи физ. и бумажного рынков, −$1/т)",
+          "Оплата": "По GTC при заключении контракта"
+        }
+      }
+    ];
+
+    const SVG_NS = "http:" + "//www.w3.org/2000/svg";
+    let filter = "all";
+    let tab = "tech";
+    let selectedId = deals[0].id;
+
+    function project(lat, lon) {
+      const x = ((lon + 6) / 28) * 620 + 40;
+      const y = ((58 - lat) / 25) * 390 + 30;
+      return [x, y];
+    }
+
+    function colorOf(kind) {
+      if (kind === "bid") return "#22c55e";
+      if (kind === "offer") return "#f59e0b";
+      return "#38bdf8";
+    }
+
+    function render() {
+      const visible = deals.filter(d => filter === "all" || d.kind === filter);
+      if (!visible.some(d => d.id === selectedId) && visible.length) {
+        selectedId = visible[0].id;
+      }
+      const pins = document.getElementById("pins");
+      const list = document.getElementById("list");
+      pins.innerHTML = "";
+      list.innerHTML = "";
+
+      visible.forEach(d => {
+        const [x, y] = project(d.lat, d.lon);
+        const active = d.id === selectedId;
+        const g = document.createElementNS(SVG_NS, "g");
+        g.style.cursor = "pointer";
+        g.addEventListener("click", () => {
+          selectedId = d.id;
+          render();
+        });
+
+        const c = document.createElementNS(SVG_NS, "circle");
+        c.setAttribute("cx", x);
+        c.setAttribute("cy", y);
+        c.setAttribute("r", active ? 10 : 7);
+        c.setAttribute("fill", colorOf(d.kind));
+        c.setAttribute("stroke", "#ffffff");
+        c.setAttribute("stroke-width", active ? 2.5 : 1.2);
+        g.appendChild(c);
+
+        const t = document.createElementNS(SVG_NS, "text");
+        t.setAttribute("x", x + 12);
+        t.setAttribute("y", y + 4);
+        t.setAttribute("fill", "#e2e8f0");
+        t.setAttribute("font-size", "11");
+        t.textContent = `${d.code} (${d.port.split(" ")[0]})`;
+        g.appendChild(t);
+        pins.appendChild(g);
+
+        const row = document.createElement("div");
+        row.className = "item" + (active ? " selected" : "");
+        row.innerHTML = `<span class="badge" style="background:${colorOf(d.kind)}">${d.kindLabel}</span><strong>${d.product}</strong> — ${d.port} <span style="color:#94a3b8">(${d.code})</span>`;
+        row.addEventListener("click", () => {
+          selectedId = d.id;
+          render();
+        });
+        list.appendChild(row);
+      });
+
+      const cur = visible.find(d => d.id === selectedId);
+      const title = document.getElementById("title");
+      const details = document.getElementById("details");
+      if (!cur) return;
+
+      title.innerHTML = `<span class="badge" style="background:${colorOf(cur.kind)}">${cur.kindLabel}</span><h2 style="margin:6px 0 2px;font-size:17px">${cur.product}</h2><div style="color:#94a3b8;font-size:13px">${cur.company} • ${cur.port} • Код Platts: <strong>${cur.code}</strong></div>`;
+      const block = cur[tab];
+      details.innerHTML = Object.entries(block)
+        .map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div>${v}</div></div>`)
+        .join("");
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("[data-filter]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        filter = b.dataset.filter;
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-tab]").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        tab = b.dataset.tab;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивная карта судовой топливной системы (ISO 8217:2024)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    line-height: 1.45;
+    padding: 16px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #1e293b;
+  }
+  h1 { font-size: 20px; color: #f8fafc; }
+  .sub { font-size: 12.5px; color: #94a3b8; margin-top: 3px; }
+  .panel {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    background: #0f172a;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: #38bdf8; color: #fff; }
+  button.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .ctrl {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .ctrl-name { font-weight: 700; color: #f8fafc; }
+  .ctrl-val { font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
+  .ctrl-hint { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  input[type="range"] { width: 100%; cursor: pointer; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 11.5px;
+    margin-right: 6px;
+  }
+  .p-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+  .p-warn { background: rgba(250, 204, 21, 0.16); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.45); }
+  .p-crit { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.55); }
+  .scroll-x { overflow-x: auto; }
+  .map-wrap { min-width: 960px; }
+  .ret-pipe {
+    margin-left: 50%;
+    margin-right: 3%;
+    border-top: 3px dashed #38bdf8;
+    border-left: 3px dashed #38bdf8;
+    border-right: 3px dashed #38bdf8;
+    height: 26px;
+    border-radius: 10px 10px 0 0;
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .ret-text {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #38bdf8;
+    white-space: nowrap;
+  }
+  .track { display: flex; align-items: stretch; }
+  .node {
+    flex: 1;
+    background: #0f172a;
+    border: 2px solid #22c55e;
+    border-radius: 10px;
+    padding: 9px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 152px;
+    transition: transform 0.12s;
+  }
+  .node:hover { transform: translateY(-2px); }
+  .node.selected { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45); }
+  .n-title { font-size: 11.8px; font-weight: 700; color: #f8fafc; text-align: center; }
+  .n-status {
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 5px;
+    border-radius: 6px;
+    margin: 7px 0;
+    background: rgba(34, 197, 94, 0.12);
+    color: #4ade80;
+  }
+  .n-factors { font-size: 10.5px; color: #94a3b8; text-align: center; }
+  .conn {
+    width: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-weight: 800;
+    color: #4ade80;
+    font-size: 14px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .d-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-left: 4px solid #38bdf8;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12.2px;
+  }
+  .d-card h3 { font-size: 12.8px; color: #f8fafc; margin-bottom: 3px; }
+  .d-state { font-size: 11.5px; font-weight: 700; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Интерактивная карта параметров судового топлива (ISO 8217:2024)</h1>
+      <div class="sub">По материалам брошюры Chevron (январь 2026): как температура, вязкость, плотность, сера, смазывающая способность, вода, осадок и Al+Si бьют по разным узлам судна</div>
+    </div>
+    <div class="btns" id="presets">
+      <button type="button" data-p="dma" class="active">DMA (зима, ECA)</button>
+      <button type="button" data-p="ulsd">DMA / автодизель 10 ppm</button>
+      <button type="button" data-p="vlsfo">RMG 380-0,5 (VLSFO)</button>
+      <button type="button" data-p="rmk">RMK 500H (скруббер)</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="legend">
+      <div id="summaryPills"></div>
+      <div style="color:#94a3b8">Нажмите на любой узел схемы ниже, чтобы увидеть разбор всех влияющих параметров</div>
+    </div>
+    <div class="controls-grid">
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Температура в системе</span><span class="ctrl-val" id="vTemp">+10 °C</span></div>
+        <input type="range" id="sTemp" min="-15" max="100" step="1" value="10">
+        <div class="ctrl-hint">Танк/магистраль; для HFO сепарация до 98 °C</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Вязкость (паспорт)</span><span class="ctrl-val" id="vVisc">3.5 мм²/с</span></div>
+        <input type="range" id="sVisc" min="1.5" max="500" step="0.5" value="3.5">
+        <div class="ctrl-hint">Дистиллят при 40 °C; остаток при 50 °C</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Плотность при 15 °C</span><span class="ctrl-val" id="vDens">850 кг/м³</span></div>
+        <input type="range" id="sDens" min="820" max="1010" step="1" value="850">
+        <div class="ctrl-hint">Порог обычного пурификатора: 991 кг/м³</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Сера (S)</span><span class="ctrl-val" id="vSulf">0.08 %</span></div>
+        <input type="range" id="sSulf" min="0" max="3.5" step="0.01" value="0.08">
+        <div class="ctrl-hint">ECA: ≤0.10%, мир: ≤0.50%, &gt;0.50%: скруббер</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Смазка (WSD при 60 °C)</span><span class="ctrl-val" id="vWsd">420 мкм</span></div>
+        <input type="range" id="sWsd" min="250" max="650" step="10" value="420">
+        <div class="ctrl-hint">Лимит ≤520 мкм при S &lt; 500 мг/кг (0.050%)</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Вода</span><span class="ctrl-val" id="vWater">0.05 %</span></div>
+        <input type="range" id="sWater" min="0" max="1.0" step="0.05" value="0.05">
+        <div class="ctrl-hint">DMB ≤0.30%, RM ≤0.50% (RMA 20 ≤0.30%)</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Осадок (TSP / TSE)</span><span class="ctrl-val" id="vSed">0.02 %</span></div>
+        <input type="range" id="sSed" min="0" max="0.25" step="0.01" value="0.02">
+        <div class="ctrl-hint">Лимит ISO 8217:2024: макс. 0.10% по массе</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Катфайнсы (Al + Si)</span><span class="ctrl-val" id="vAlSi">0 мг/кг</span></div>
+        <input type="range" id="sAlSi" min="0" max="100" step="2" value="0">
+        <div class="ctrl-hint">Лимит RMG/RMK: ≤60 мг/кг (очистка ~80%)</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Вспышка (Flash Point)</span><span class="ctrl-val" id="vFlash">64 °C</span></div>
+        <input type="range" id="sFlash" min="40" max="90" step="1" value="64">
+        <div class="ctrl-hint">Мин. 60 °C (DMX 43 °C); в BDN ≥70 °C или факт</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span class="ctrl-name">Холод: CP / CFPP / PP</span><span class="ctrl-val" id="vCold">+3 / +2 / −6 °C</span></div>
+        <input type="range" id="sCp" min="-16" max="35" step="1" value="3">
+        <div class="ctrl-hint">Сдвиг порога кристаллизации (CFPP = CP−1, PP = CP−9)</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel scroll-x">
+    <div class="map-wrap">
+      <div class="ret-pipe" id="retPipe">
+        <div class="ret-text" id="retText">&larr; Верхняя труба: обратка избыточного топлива от ТНВД обратно в расходный танк</div>
+      </div>
+      <div class="track" id="track"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="detailTitle" style="font-size:15px;color:#f8fafc;margin-bottom:8px">Разбор выбранного узла</h2>
+    <div class="detail-grid" id="detailGrid"></div>
+  </section>
+</div>
+
+<script>
+  var sTemp = document.getElementById("sTemp");
+  var sVisc = document.getElementById("sVisc");
+  var sDens = document.getElementById("sDens");
+  var sSulf = document.getElementById("sSulf");
+  var sWsd = document.getElementById("sWsd");
+  var sWater = document.getElementById("sWater");
+  var sSed = document.getElementById("sSed");
+  var sAlSi = document.getElementById("sAlSi");
+  var sFlash = document.getElementById("sFlash");
+  var sCp = document.getElementById("sCp");
+  var selectedNode = 0;
+
+  var PRESETS = {
+    dma:   { temp: 10, visc: 3.5, dens: 850, sulf: 0.08, wsd: 420, water: 0.05, sed: 0.02, alsi: 0,  flash: 64, cp: 3 },
+    ulsd:  { temp: 8,  visc: 2.1, dens: 835, sulf: 0.001, wsd: 560, water: 0.05, sed: 0.01, alsi: 0, flash: 62, cp: -2 },
+    vlsfo: { temp: 65, visc: 260, dens: 978, sulf: 0.46, wsd: 320, water: 0.25, sed: 0.06, alsi: 42, flash: 74, cp: 24 },
+    rmk:   { temp: 70, visc: 460, dens: 1004, sulf: 2.80, wsd: 300, water: 0.40, sed: 0.08, alsi: 58, flash: 78, cp: 21 }
+  };
+
+  var pBtns = document.querySelectorAll("[data-p]");
+  for (var i = 0; i < pBtns.length; i++) {
+    pBtns[i].onclick = function () {
+      for (var k = 0; k < pBtns.length; k++) pBtns[k].className = "";
+      this.className = "active";
+      var p = PRESETS[this.getAttribute("data-p")];
+      sTemp.value = p.temp;
+      sVisc.value = p.visc;
+      sDens.value = p.dens;
+      sSulf.value = p.sulf;
+      sWsd.value = p.wsd;
+      sWater.value = p.water;
+      sSed.value = p.sed;
+      sAlSi.value = p.alsi;
+      sFlash.value = p.flash;
+      sCp.value = p.cp;
+      render();
+    };
+  }
+
+  [sTemp, sVisc, sDens, sSulf, sWsd, sWater, sSed, sAlSi, sFlash, sCp].forEach(function (el) {
+    el.oninput = render;
+  });
+
+  function fmtT(v) { return (v > 0 ? "+" : "") + v + " °C"; }
+  function sevColor(lvl) {
+    if (lvl === 2) return "#ef4444";
+    if (lvl === 1) return "#facc15";
+    return "#22c55e";
+  }
+  function sevBg(lvl) {
+    if (lvl === 2) return "rgba(239, 68, 68, 0.18)";
+    if (lvl === 1) return "rgba(250, 204, 21, 0.16)";
+    return "rgba(34, 197, 94, 0.14)";
+  }
+  function maxLvl(items) {
+    var m = 0;
+    for (var i = 0; i < items.length; i++) if (items[i].lvl > m) m = items[i].lvl;
+    return m;
+  }
+
+  function render() {
+    var T = Number(sTemp.value);
+    var V = Number(sVisc.value);
+    var D = Number(sDens.value);
+    var S = Number(sSulf.value);
+    var WSD = Number(sWsd.value);
+    var W = Number(sWater.value);
+    var SED = Number(sSed.value);
+    var ALSI = Number(sAlSi.value);
+    var FP = Number(sFlash.value);
+    var CP = Number(sCp.value);
+    var CFPP = CP - 1;
+    var PP = CP - 9;
+
+    document.getElementById("vTemp").textContent = fmtT(T);
+    document.getElementById("vVisc").textContent = V.toFixed(V < 10 ? 1 : 0) + " мм²/с";
+    document.getElementById("vDens").textContent = D + " кг/м³";
+    document.getElementById("vSulf").textContent = S.toFixed(S < 0.01 ? 3 : 2) + " %";
+    document.getElementById("vWsd").textContent = WSD + " мкм";
+    document.getElementById("vWater").textContent = W.toFixed(2) + " %";
+    document.getElementById("vSed").textContent = SED.toFixed(2) + " %";
+    document.getElementById("vAlSi").textContent = ALSI + " мг/кг";
+    document.getElementById("vFlash").textContent = FP + " °C";
+    document.getElementById("vCold").textContent = fmtT(CP) + " / " + fmtT(CFPP) + " / " + fmtT(PP);
+
+    var nodes = [
+      {
+        title: "1. Танк хранения",
+        factors: "Вспышка · CP/PP · Вода · Осадок",
+        checks: [
+          {
+            name: "Температура вспышки (ISO 2719)",
+            lvl: FP < 60 ? 2 : (FP < 70 ? 1 : 0),
+            txt: FP < 60
+              ? "Ниже общего минимума 60 °C (допускается только для DMX от 43 °C). Опасность паров в танке."
+              : FP < 70
+              ? "Норма ≥60 °C соблюдена, но с 1 мая 2024 г. в BDN нужно указать фактическую вспышку (т.к. ниже 70 °C)."
+              : "Безопасный запас ≥70 °C (подходит для декларации ≥70 °C в BDN)."
+          },
+          {
+            name: "Холод: CP и Pour Point",
+            lvl: T <= PP ? 2 : (T <= CP ? 1 : 0),
+            txt: T <= PP
+              ? "Ниже Pour Point (" + fmtT(PP) + "): топливо теряет подвижность и не идёт к приёмному колодцу."
+              : T <= CP
+              ? "Ниже Cloud Point (" + fmtT(CP) + "): выпадают кристаллы парафина и оседают на днище."
+              : "Выше Cloud Point (" + fmtT(CP) + "): топливо однородное."
+          },
+          {
+            name: "Вода и микробиология",
+            lvl: W > 0.50 ? 2 : (W > 0.30 ? 1 : 0),
+            txt: W > 0.50
+              ? "Выше предела 0,50% для остаточных топлив: потеря энергии, коррозия и риск бактерий на границе с водой."
+              : W > 0.30
+              ? "Выше лимита 0,30% для DMB/RMA 20; нужен активный отстой и дренаж воды."
+              : "Содержание воды в допустимых границах, но дренаж всё равно обязателен."
+          }
+        ]
+      },
+      {
+        title: "2. Грубый фильтр и трубы",
+        factors: "CFPP · PP · Вязкость",
+        checks: [
+          {
+            name: "CFPP и Pour Point в линии",
+            lvl: T <= PP ? 2 : (T <= CFPP ? 1 : 0),
+            txt: T <= PP
+              ? "При остановке перекачки остаток топлива в холодной трубе встаёт пробкой."
+              : T <= CFPP
+              ? "Около/ниже CFPP (" + fmtT(CFPP) + "): кристаллы парафина забивают сетку грязевика перед насосом."
+              : "Сетка грязевика чистая, поток проходит свободно."
+          },
+          {
+            name: "Вязкость при прокачке",
+            lvl: (V > 180 && T < 45) ? 2 : ((V > 20 && T < 30) ? 1 : 0),
+            txt: (V > 180 && T < 45)
+              ? "Высокая вязкость (" + V + " мм²/с) при слабом подогреве (" + fmtT(T) + "): тяжело прокачивать по магистрали."
+              : "Текучесть достаточна для перекачки по всасывающей линии."
+          }
+        ]
+      },
+      {
+        title: "3. Перекачивающий насос",
+        factors: "Вязкость · WSD (смазка) · Вода",
+        checks: [
+          {
+            name: "Минимальная вязкость и смазка (WSD)",
+            lvl: (S < 0.05 && WSD > 520) ? 2 : (V < 2.0 ? 1 : 0),
+            txt: (S < 0.05 && WSD > 520)
+              ? "При сере ниже 500 мг/кг (0,050%) пятно износа " + WSD + " мкм превышает предел 520 мкм — ускоренный износ насоса."
+              : V < 2.0
+              ? "Вязкость ниже 2,0 мм²/с: перед насосом может потребоваться охлаждение топлива."
+              : "Смазывающая способность и вязкость защищают пары трения насоса."
+          },
+          {
+            name: "Риск паровой пробки от воды",
+            lvl: W > 0.50 ? 2 : 0,
+            txt: W > 0.50
+              ? "Высокая обводнённость грозит паровой пробкой и срывом подачи насоса."
+              : "Риск срыва подачи по воде низкий."
+          }
+        ]
+      },
+      {
+        title: "4. Сепаратор (очистка)",
+        factors: "Плотность · Al+Si · Вода · Осадок",
+        checks: [
+          {
+            name: "Плотность при 15 °C",
+            lvl: D > 991 ? 2 : (D > 955 ? 1 : 0),
+            txt: D > 991
+              ? "Плотность " + D + " кг/м³ выше предела 991 кг/м³ для обычного пурификатора — нужна система типа ALCAP (до 1010 кг/м³)."
+              : D > 955
+              ? "Подходит для классического пурификатора (до 991 кг/м³), но настройка гравитационного диска чувствительнее."
+              : "Большая разница плотностей с водой — лёгкая и эффективная сепарация."
+          },
+          {
+            name: "Катфайнсы Al + Si",
+            lvl: ALSI > 60 ? 2 : (ALSI > 40 ? 1 : 0),
+            txt: ALSI > 60
+              ? "Выше предела 60 мг/кг (RMG/RMK). Бортовая очистка снимает ~80% частиц, остальное идёт в износ."
+              : ALSI > 40
+              ? "Повышенный уровень (выше лимита 40 мг/кг для RMA 20); держите оптимальный режим сепарации (для HFO >180 мм²/с — до 98 °C)."
+              : "Абразивных частиц катализатора немного или их нет."
+          },
+          {
+            name: "Осадок (TSP / TSE)",
+            lvl: SED > 0.10 ? 2 : (SED > 0.06 ? 1 : 0),
+            txt: SED > 0.10
+              ? "Превышен предел 0,10% по массе: коагуляция асфальтенов, быстрый рост шлама и забивание сепаратора."
+              : "Стабильность топлива в пределах нормы ISO 8217:2024 (≤0,10%)."
+          }
+        ]
+      },
+      {
+        title: "5. Расходный танк",
+        factors: "CP · Обратка · Вода",
+        checks: [
+          {
+            name: "Тепловой баланс и осадок",
+            lvl: T <= CP ? 1 : 0,
+            txt: T <= CP
+              ? "Даже при поступлении тёплой обратки от ТНВД холодное топливо ниже Cloud Point (" + fmtT(CP) + ") продолжает расслаиваться."
+              : "Запас топлива однородный, подпитка и обратка работают штатно."
+          }
+        ]
+      },
+      {
+        title: "6. Тонкий фильтр",
+        factors: "CFPP · Осадок (TSP)",
+        checks: [
+          {
+            name: "Проходимость мелкой ячейки",
+            lvl: (T <= CFPP || SED > 0.10) ? 2 : (T <= CP ? 1 : 0),
+            txt: SED > 0.10
+              ? "Нестабильный осадок (>0,10%) быстро забивает штору тонкого фильтра."
+              : T <= CFPP
+              ? "Ниже CFPP (" + fmtT(CFPP) + "): парафины перекрывают тонкий фильтр быстрее остальных узлов."
+              : T <= CP
+              ? "Кристаллы парафина постепенно садятся на фильтр и поднимают перепад давления."
+              : "Свободный проход топлива к ТНВД."
+          }
+        ]
+      },
+      {
+        title: "7. ТНВД, дизель и выхлоп",
+        factors: "Сера · Вязкость · WSD · Al+Si",
+        checks: [
+          {
+            name: "Сера и экологический режим",
+            lvl: S > 0.50 ? 2 : (S > 0.10 ? 1 : 0),
+            txt: S > 0.50
+              ? "Сера " + S.toFixed(2) + "% выше мирового лимита 0,50%: разрешено только со скруббером; нужно высокощелочное цилиндровое масло."
+              : S > 0.10
+              ? "Подходит для открытого моря (≤0,50%), но нельзя в зонах ECA (≤0,10%) и на стоянке в ЕС дольше 2 ч."
+              : "Соответствует жёсткому лимиту ECA (≤0,10%). При сверхнизкой сере (например, 10 ppm) подбирают щёлочность (BN) масла."
+          },
+          {
+            name: "Защита ТНВД, форсунок и втулок",
+            lvl: ((S < 0.05 && WSD > 520) || ALSI > 60) ? 2 : (V < 2.0 ? 1 : 0),
+            txt: (S < 0.05 && WSD > 520)
+              ? "Плохая смазка (WSD " + WSD + " мкм > 520 мкм) ускоряет износ плунжеров ТНВД и распылителей."
+              : ALSI > 60
+              ? "Остаточные алюмосиликаты (Al+Si > 60 мг/кг) вызывают абразивный износ насосов, форсунок и втулок цилиндров."
+              : V < 2.0
+              ? "Вязкость ниже 2,0 мм²/с перед ТНВД: требуется охлаждение, чтобы не потерять плёнку и качество распыла."
+              : "Параметры впрыска и износостойкости в норме."
+          }
+        ]
+      }
+    ];
+
+    var okCount = 0, warnCount = 0, critCount = 0;
+    var trackHtml = "";
+    for (var idx = 0; idx < nodes.length; idx++) {
+      var n = nodes[idx];
+      var lvl = maxLvl(n.checks);
+      if (lvl === 0) okCount++;
+      else if (lvl === 1) warnCount++;
+      else critCount++;
+      var col = sevColor(lvl);
+      var stTxt = lvl === 0 ? "Норма" : (lvl === 1 ? "Внимание" : "Риск / предел");
+      trackHtml += '<div class="node' + (idx === selectedNode ? ' selected' : '') + '" data-idx="' + idx + '" style="border-color:' + col + '">' +
+        '<div class="n-title">' + n.title + '</div>' +
+        '<div class="n-status" style="color:' + col + ';background:' + sevBg(lvl) + '">' + stTxt + '</div>' +
+        '<div class="n-factors">' + n.factors + '</div>' +
+      '</div>';
+      if (idx < nodes.length - 1) {
+        trackHtml += '<div class="conn" style="color:' + col + '">&rarr;</div>';
+      }
+    }
+    var trackEl = document.getElementById("track");
+    trackEl.innerHTML = trackHtml;
+
+    var nodeEls = trackEl.querySelectorAll(".node");
+    for (var m = 0; m < nodeEls.length; m++) {
+      nodeEls[m].onclick = function () {
+        selectedNode = Number(this.getAttribute("data-idx"));
+        render();
+      };
+    }
+
+    document.getElementById("summaryPills").innerHTML =
+      '<span class="pill p-ok">Норма: ' + okCount + '</span>' +
+      '<span class="pill p-warn">Внимание: ' + warnCount + '</span>' +
+      '<span class="pill p-crit">Риск: ' + critCount + '</span>';
+
+    var cur = nodes[selectedNode];
+    document.getElementById("detailTitle").textContent = "Выбранный узел: " + cur.title;
+    var dHtml = "";
+    for (var c = 0; c < cur.checks.length; c++) {
+      var ch = cur.checks[c];
+      var cCol = sevColor(ch.lvl);
+      var cLabel = ch.lvl === 0 ? "В пределах нормы" : (ch.lvl === 1 ? "Требует контроля" : "Превышение / ограничение");
+      dHtml += '<div class="d-card" style="border-left-color:' + cCol + '">' +
+        '<h3>' + ch.name + '</h3>' +
+        '<div class="d-state" style="color:' + cCol + '">' + cLabel + '</div>' +
+        '<div>' + ch.txt + '</div>' +
+      '</div>';
+    }
+    document.getElementById("detailGrid").innerHTML = dHtml;
+  }
+
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивная схема топливной системы и цилиндра (ГОСТ 32511-2013 / ГОСТ 32513)</title>
+<style>
+  :root {
+    --bg: #0e131b;
+    --panel: #151c28;
+    --panel-2: #1b2434;
+    --border: #273449;
+    --text: #e8eef7;
+    --muted: #93a4bd;
+    --ok: #2ecc71;
+    --warn: #f1c40f;
+    --bad: #e74c3c;
+    --diesel: #38bdf8;
+    --petrol: #f59e0b;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    background: #101620;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+  }
+  header .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active {
+    background: var(--accent);
+    color: #081018;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 16px;
+    padding: 16px 22px 26px;
+    max-width: 1520px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .presets button {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  .slider-row {
+    margin-bottom: 11px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(39,52,73,0.65);
+  }
+  .slider-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .slider-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .slider-hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .stage-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .canvas-box {
+    background: #0b1017;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 9px 14px;
+    border-top: 1px solid var(--border);
+    background: #101620;
+  }
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .nodes-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 1280px) {
+    .nodes-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .nodes-grid { grid-template-columns: 1fr; }
+  }
+  .node-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--ok);
+    border-radius: 9px;
+    padding: 10px 11px;
+    font-size: 12px;
+  }
+  .node-item.warn { border-left-color: var(--warn); }
+  .node-item.bad { border-left-color: var(--bad); }
+  .node-title {
+    font-weight: 650;
+    font-size: 12.5px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.ok { background: rgba(46,204,113,0.18); color: #6ee7b7; }
+  .badge.warn { background: rgba(241,196,15,0.2); color: #fde047; }
+  .badge.bad { background: rgba(231,76,60,0.22); color: #fca5a5; }
+  .node-desc { color: #c7d3e3; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Топливная система и цилиндр двигателя в разрезе</h1>
+    <div class="sub">Влияние показателей паспорта качества (ГОСТ 32511-2013 для ДТ К5 и ГОСТ 32513 для бензина К5) на все 8 узлов</div>
+  </div>
+  <div class="toolbar">
+    <button id="btnDiesel" class="active">Дизель (ГОСТ 32511-2013)</button>
+    <button id="btnPetrol">Бензин (ГОСТ 32513)</button>
+    <button id="btnPause">Пауза</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="card">
+    <h2>Паспорт качества и среда</h2>
+    <div class="presets" id="presetsBox"></div>
+    <div id="slidersBox"></div>
+  </aside>
+
+  <main class="stage-wrap">
+    <div class="canvas-box">
+      <canvas id="scene" width="1060" height="470"></canvas>
+      <div class="legend-bar">
+        <span><span class="dot" style="background:#38bdf8"></span>Поток ДТ / <span class="dot" style="background:#f59e0b;margin-left:4px"></span>бензина</span>
+        <span><span class="dot" style="background:#94a3b8"></span>Обратка в бак</span>
+        <span><span class="dot" style="background:#e2e8f0"></span>Кристаллы парафина / пузыри пара</span>
+        <span><span class="dot" style="background:#3b82f6"></span>Свободная вода на дне бака</span>
+        <span><span class="dot" style="background:#fb923c"></span>Вспышка / детонация в цилиндре</span>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Состояние каждого механизма (1 → 8)</h2>
+      <div class="nodes-grid" id="nodesGrid"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+
+let mode = 'diesel';
+let paused = false;
+let crankAngle = 0;
+let particles = [];
+let returnParticles = [];
+let sprayParticles = [];
+
+const dieselDefs = [
+  { key: 'temp', label: 'Температура на улице', unit: '°C', min: -45, max: 35, step: 1, val: 12, hint: 'Сравнение с ПТФ определяет парафинизацию фильтра' },
+  { key: 'density', label: 'Плотность при 15 °C', unit: 'кг/м³', min: 795, max: 860, step: 1, val: 834, hint: 'Норма ГОСТ 32511-2013: лето 820–845, зима/арктика 800–845 (800–840)' },
+  { key: 'visc', label: 'Вязкость при 40 °C', unit: 'мм²/с', min: 1.0, max: 5.5, step: 0.1, val: 3.1, hint: 'Норма: лето 2,0–4,5 мм²/с; зима/арктика от 1,2–1,5 до 4,0' },
+  { key: 'wsd', label: 'Смазка WSD 1,4 (60 °C)', unit: 'мкм', min: 280, max: 620, step: 5, val: 400, hint: 'Предел ГОСТ 32511-2013: не более 460 мкм' },
+  { key: 'cetane', label: 'Цетановое число', unit: '', min: 43, max: 58, step: 0.5, val: 52.0, hint: 'Норма: лето ≥ 51,0; зима кл. 0–1 ≥ 49,0; кл. 2 ≥ 48,0; кл. 3–4 ≥ 47,0' },
+  { key: 'cfpp', label: 'ПТФ (фильтруемость)', unit: '°C', min: -44, max: 5, step: 1, val: -10, hint: 'От +5 °C (сорт A) до −44 °C (арктический класс 4)' },
+  { key: 'water', label: 'Вода', unit: 'мг/кг', min: 10, max: 450, step: 10, val: 60, hint: 'Предел ГОСТ 32511-2013: не более 200 мг/кг' },
+  { key: 'dirt', label: 'Общее загрязнение', unit: 'мг/кг', min: 2, max: 55, step: 1, val: 8, hint: 'Предел ГОСТ 32511-2013: не более 24 мг/кг' },
+  { key: 'sulfur', label: 'Сера (К5)', unit: 'мг/кг', min: 2, max: 50, step: 1, val: 7, hint: 'Предел для класса К5: не более 10 мг/кг' }
+];
+
+const petrolDefs = [
+  { key: 'temp', label: 'Температура на улице', unit: '°C', min: -35, max: 45, step: 1, val: 20, hint: 'В жару высокое ДНП вызывает паровые пробки' },
+  { key: 'ron', label: 'Октановое число (ОЧИ)', unit: '', min: 88, max: 100, step: 1, val: 95, hint: 'ГОСТ 32513: не менее 92,0 / 95,0 / 98,0 (ОЧМ ≥ 83 / 85 / 88)' },
+  { key: 'density', label: 'Плотность при 15 °C', unit: 'кг/м³', min: 715, max: 790, step: 1, val: 748, hint: 'Норма ГОСТ 32513: 725–780 кг/м³' },
+  { key: 'rvp', label: 'ДНП (давление паров)', unit: 'кПа', min: 35, max: 115, step: 1, val: 68, hint: 'Норма для зимы и межсезонья: 35–100 кПа' },
+  { key: 'gums', label: 'Промытые смолы', unit: 'мг/100 см³', min: 0.5, max: 14, step: 0.5, val: 2.0, hint: 'Предел ГОСТ 32513: не более 5 мг/100 см³' },
+  { key: 'arom', label: 'Ароматика', unit: '% об.', min: 15, max: 45, step: 1, val: 29, hint: 'Предел: не более 35 % об. (олефины ≤ 18 %, бензол ≤ 1 %)' },
+  { key: 'sulfur', label: 'Сера (К5)', unit: 'мг/кг', min: 2, max: 50, step: 1, val: 6, hint: 'Предел для класса К5: не более 10 мг/кг' }
+];
+
+const state = { diesel: {}, petrol: {} };
+dieselDefs.forEach(d => state.diesel[d.key] = d.val);
+petrolDefs.forEach(d => state.petrol[d.key] = d.val);
+
+const dieselPresets = [
+  { name: 'Штатное лето К5', data: { temp: 18, density: 834, visc: 3.1, wsd: 400, cetane: 52, cfpp: -8, water: 50, dirt: 7, sulfur: 7 } },
+  { name: 'Мороз ниже ПТФ', data: { temp: -24, density: 836, visc: 4.3, wsd: 410, cetane: 51, cfpp: -12, water: 180, dirt: 12, sulfur: 8 } },
+  { name: 'Сухое арктическое', data: { temp: -30, density: 812, visc: 1.4, wsd: 540, cetane: 46, cfpp: -40, water: 60, dirt: 9, sulfur: 6 } }
+];
+
+const petrolPresets = [
+  { name: 'Штатный АИ-95 К5', data: { temp: 20, ron: 95, density: 748, rvp: 68, gums: 2.0, arom: 29, sulfur: 6 } },
+  { name: 'Жара и высокое ДНП', data: { temp: 38, ron: 95, density: 735, rvp: 108, gums: 2.5, arom: 30, sulfur: 7 } },
+  { name: 'Смолы и низкий ОЧИ', data: { temp: 22, ron: 90, density: 765, rvp: 70, gums: 10.5, arom: 40, sulfur: 24 } }
+];
+
+for (let i = 0; i < 42; i++) particles.push({ t: i / 42, off: (Math.random() - 0.5) * 6 });
+for (let i = 0; i < 18; i++) returnParticles.push({ t: i / 18 });
+
+function renderControls() {
+  const defs = mode === 'diesel' ? dieselDefs : petrolDefs;
+  const presets = mode === 'diesel' ? dieselPresets : petrolPresets;
+  const accent = mode === 'diesel' ? '#38bdf8' : '#f59e0b';
+  document.documentElement.style.setProperty('--accent', accent);
+  document.getElementById('btnDiesel').classList.toggle('active', mode === 'diesel');
+  document.getElementById('btnPetrol').classList.toggle('active', mode === 'petrol');
+
+  const pBox = document.getElementById('presetsBox');
+  pBox.innerHTML = '';
+  presets.forEach(p => {
+    const b = document.createElement('button');
+    b.textContent = p.name;
+    b.onclick = () => {
+      Object.assign(state[mode], p.data);
+      renderControls();
+      updateDiagnostics();
+    };
+    pBox.appendChild(b);
+  });
+
+  const sBox = document.getElementById('slidersBox');
+  sBox.innerHTML = '';
+  defs.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    const v = state[mode][d.key];
+    row.innerHTML = `
+      <div class="slider-head">
+        <span>${d.label}</span>
+        <span class="slider-val" id="val_${d.key}">${v}${d.unit ? ' ' + d.unit : ''}</span>
+      </div>
+      <input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${v}" id="inp_${d.key}">
+      <div class="slider-hint">${d.hint}</div>
+    `;
+    sBox.appendChild(row);
+    const inp = row.querySelector('input');
+    inp.addEventListener('input', () => {
+      state[mode][d.key] = parseFloat(inp.value);
+      document.getElementById('val_' + d.key).textContent = inp.value + (d.unit ? ' ' + d.unit : '');
+      updateDiagnostics();
+    });
+  });
+}
+
+function evaluate() {
+  const s = state[mode];
+  if (mode === 'diesel') {
+    const waxSeverity = Math.max(0, Math.min(1, (s.cfpp - s.temp) / 10));
+    const filterBlocked = s.temp < s.cfpp || s.dirt > 24;
+    const waterBad = s.water > 200;
+    const pumpWear = s.wsd > 460 || s.visc < 1.5;
+    const densWarn = s.density < 800 || s.density > 845;
+    const railLow = waxSeverity > 0.35 || s.dirt > 32;
+    const cetaneLow = s.cetane < 47;
+    const cetaneWarn = !cetaneLow && s.cetane < 51;
+    const sulfurBad = s.sulfur > 10;
+
+    return {
+      waxSeverity,
+      vaporSeverity: 0,
+      railPressure: railLow ? Math.round(1850 * (1 - 0.55 * Math.max(waxSeverity, 0.35))) : 1850,
+      knock: cetaneLow,
+      gumsLevel: 0,
+      waterLevel: Math.min(1, s.water / 400),
+      nodes: [
+        {
+          n: 1, title: 'Бак и подкачка',
+          st: waterBad ? 'bad' : (densWarn ? 'warn' : 'ok'),
+          lbl: waterBad ? 'Вода выше нормы' : (densWarn ? 'Сдвиг плотности' : 'Норма'),
+          text: `Плотность ${s.density} кг/м³, вода ${s.water} мг/кг (предел ≤ 200). ${waterBad ? 'Свободная вода собирается на дне и грозит коррозией.' : 'Подача из бака ровная.'}`
+        },
+        {
+          n: 2, title: 'Фильтр тонкой очистки',
+          st: (s.temp < s.cfpp - 2 || s.dirt > 24) ? 'bad' : (s.temp <= s.cfpp + 1 ? 'warn' : 'ok'),
+          lbl: s.temp < s.cfpp ? 'Парафин' : (s.dirt > 24 ? 'Загрязнение' : 'Чистый'),
+          text: `На улице ${s.temp} °C, ПТФ ${s.cfpp} °C, загрязнение ${s.dirt} мг/кг (≤ 24). ${s.temp < s.cfpp ? 'Кристаллы парафина перекрывают поры фильтра.' : 'Поток проходит свободно.'}`
+        },
+        {
+          n: 3, title: 'ТНВД (1600–2500 бар)',
+          st: (s.wsd > 460 || s.visc < 1.3) ? 'bad' : ((s.wsd > 435 || s.visc < 2.0 || s.visc > 4.5) ? 'warn' : 'ok'),
+          lbl: pumpWear ? 'Износ пар' : 'Норма',
+          text: `Пятно износа WSD 1,4 = ${s.wsd} мкм (≤ 460), вязкость ${s.visc.toFixed(1)} мм²/с. ${pumpWear ? 'Масляная плёнка на плунжерах истончается.' : 'Смазка плунжерных пар достаточная.'}`
+        },
+        {
+          n: 4, title: 'Топливная рампа',
+          st: railLow ? 'bad' : 'ok',
+          lbl: railLow ? 'Просадка' : 'Стабильно',
+          text: railLow ? 'Из-за сопротивления в фильтре рампа недополучает подачу и давление падает.' : 'Рампа сглаживает пульсации ТНВД и держит ровное давление.'
+        },
+        {
+          n: 5, title: 'Обратка в бак',
+          st: pumpWear ? 'warn' : 'ok',
+          lbl: pumpWear ? 'Нагрев' : 'Штатно',
+          text: 'Отводит лишнее топливо от ТНВД, рампы и форсунок, охлаждая прецизионные узлы.'
+        },
+        {
+          n: 6, title: 'Форсунка',
+          st: (s.visc > 4.5 || s.dirt > 24) ? 'warn' : 'ok',
+          lbl: s.visc > 4.5 ? 'Грубый факел' : 'Тонкий туман',
+          text: s.visc > 4.5 ? 'Повышенная вязкость укрупняет капли в факеле распыла.' : 'Распылитель формирует мелкое облако прямо над поршнем.'
+        },
+        {
+          n: 7, title: 'Цилиндр и клапаны',
+          st: sulfurBad ? 'bad' : 'ok',
+          lbl: sulfurBad ? 'Сера > К5' : 'Чистый выпуск',
+          text: `Сера ${s.sulfur} мг/кг (лимит К5 ≤ 10 мг/кг). ${sulfurBad ? 'Ускоряется нагрузка на выпуск и сажевый фильтр.' : 'Клапаны и выпускной тракт работают в норме К5.'}`
+        },
+        {
+          n: 8, title: 'Поршень и коленвал',
+          st: cetaneLow ? 'bad' : (cetaneWarn ? 'warn' : 'ok'),
+          lbl: cetaneLow ? 'Жёсткая вспышка' : (cetaneWarn ? 'Порог зимы' : 'Мягкая работа'),
+          text: `Цетановое число ${s.cetane.toFixed(1)}. ${cetaneLow ? 'Большая задержка самовоспламенения даёт ударную нагрузку на поршень.' : 'Топливо воспламеняется вовремя и ровно толкает поршень вниз.'}`
+        }
+      ]
+    };
+  } else {
+    const vaporSeverity = Math.max(0, Math.min(1, (s.temp - 24) * 0.04 + Math.max(0, s.rvp - 85) * 0.025));
+    const rvpHigh = s.rvp > 100 || (s.temp >= 32 && s.rvp > 85);
+    const gumsBad = s.gums > 5;
+    const aromBad = s.arom > 35;
+    const knock = s.ron < 92;
+    const sulfurBad = s.sulfur > 10;
+    const densWarn = s.density < 725 || s.density > 780;
+
+    return {
+      waxSeverity: 0,
+      vaporSeverity: rvpHigh ? Math.max(0.45, vaporSeverity) : vaporSeverity * 0.4,
+      railPressure: rvpHigh ? 145 : 220,
+      knock,
+      gumsLevel: Math.min(1, s.gums / 12),
+      waterLevel: 0.04,
+      nodes: [
+        {
+          n: 1, title: 'Бак и подкачка',
+          st: densWarn ? 'warn' : 'ok',
+          lbl: densWarn ? 'Сдвиг плотности' : 'Норма',
+          text: `Плотность ${s.density} кг/м³ (норма 725–780). ${densWarn ? 'Смещается массовая доза топлива на цикл.' : 'Подача из бака стабильна.'}`
+        },
+        {
+          n: 2, title: 'Фильтр и магистраль',
+          st: rvpHigh ? 'bad' : 'ok',
+          lbl: rvpHigh ? 'Паровая пробка' : 'Чистый поток',
+          text: `ДНП ${s.rvp} кПа при ${s.temp} °C. ${rvpHigh ? 'Лёгкие фракции закипают в трубке и образуют пузыри пара.' : 'Топливо идёт жидкой фазой без вскипания.'}`
+        },
+        {
+          n: 3, title: 'ТНВД (150–350 бар)',
+          st: rvpHigh ? 'warn' : 'ok',
+          lbl: rvpHigh ? 'Кавитация' : 'Норма',
+          text: 'Для непосредственного впрыска поднимает давление до 150–350 бар (в распределённом впрыске хватает 3–4 бар из бака).'
+        },
+        {
+          n: 4, title: 'Топливная рампа',
+          st: rvpHigh ? 'warn' : 'ok',
+          lbl: rvpHigh ? 'Пульсации' : 'Стабильно',
+          text: rvpHigh ? 'Пузыри пара сжимаются и раскачивают давление в рампе.' : 'Держит ровный запас давления перед форсунками.'
+        },
+        {
+          n: 5, title: 'Обратка / сброс',
+          st: 'ok',
+          lbl: 'Штатно',
+          text: 'Сбрасывает избыток топлива и помогает отводить тепло и мелкие пары.'
+        },
+        {
+          n: 6, title: 'Форсунка',
+          st: gumsBad ? 'bad' : 'ok',
+          lbl: gumsBad ? 'Отложения смол' : 'Чистое сопло',
+          text: `Промытые смолы ${s.gums.toFixed(1)} мг/100 см³ (предел ≤ 5). ${gumsBad ? 'На носике распылителя нарастает липкий налёт и портится факел.' : 'Факел ровный и симметричный.'}`
+        },
+        {
+          n: 7, title: 'Цилиндр и клапаны',
+          st: (gumsBad || aromBad || sulfurBad) ? 'warn' : 'ok',
+          lbl: (gumsBad || aromBad) ? 'Нагар' : (sulfurBad ? 'Сера > К5' : 'Норма'),
+          text: `Ароматика ${s.arom}% об. (≤ 35), сера ${s.sulfur} мг/кг (≤ 10). ${gumsBad || aromBad ? 'Растут отложения на тарелках клапанов.' : 'Клапаны и катализатор в штатном режиме.'}`
+        },
+        {
+          n: 8, title: 'Поршень и свеча',
+          st: knock ? 'bad' : 'ok',
+          lbl: knock ? 'Детонация' : 'Ровная искра',
+          text: `ОЧИ ${s.ron}. ${knock ? 'Смесь взрывается раньше нормального фронта от свечи (детонация).' : 'Фронт пламени от искры свечи мягко толкает поршень вниз.'}`
+        }
+      ]
+    };
+  }
+}
+
+function updateDiagnostics() {
+  const ev = evaluate();
+  const grid = document.getElementById('nodesGrid');
+  grid.innerHTML = '';
+  ev.nodes.forEach(n => {
+    const div = document.createElement('div');
+    div.className = 'node-item ' + (n.st === 'ok' ? '' : n.st);
+    div.innerHTML = `
+      <div class="node-title">
+        <span>${n.n}. ${n.title}</span>
+        <span class="badge ${n.st}">${n.lbl}</span>
+      </div>
+      <p class="node-desc">${n.text}</p>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function pathPoint(pts, t) {
+  let total = 0;
+  const segs = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dx = pts[i+1][0] - pts[i][0];
+    const dy = pts[i+1][1] - pts[i][1];
+    const l = Math.hypot(dx, dy);
+    segs.push(l);
+    total += l;
+  }
+  let target = t * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (target <= segs[i] || i === segs.length - 1) {
+      const k = segs[i] ? target / segs[i] : 0;
+      return [
+        pts[i][0] + (pts[i+1][0] - pts[i][0]) * k,
+        pts[i][1] + (pts[i+1][1] - pts[i][1]) * k
+      ];
+    }
+    target -= segs[i];
+  }
+  return pts[0];
+}
+
+function drawRoundedRect(x, y, w, h, r, fill, stroke, lw = 2) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function drawLabel(num, text, x, y, sub) {
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(x - 10, y - 4, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(num), x - 10, y - 0.5);
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillStyle = '#e8eef7';
+  ctx.fillText(text, x + 4, y);
+  if (sub) {
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#93a4bd';
+    ctx.fillText(sub, x + 4, y + 15);
+  }
+}
+
+function draw() {
+  const ev = evaluate();
+  const fuelColor = mode === 'diesel' ? '#38bdf8' : '#f59e0b';
+  const fuelSoft = mode === 'diesel' ? 'rgba(56,189,248,0.22)' : 'rgba(245,158,11,0.22)';
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle background grid
+  ctx.strokeStyle = 'rgba(148,163,184,0.05)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 32) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 32) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  // Main supply pipe path
+  const mainPts = [
+    [130, 240],
+    [225, 240],
+    [325, 240],
+    [435, 240],
+    [545, 240],
+    [665, 240],
+    [720, 175],
+    [795, 175]
+  ];
+  const returnPts = [
+    [605, 214],
+    [605, 110],
+    [88, 110],
+    [88, 196]
+  ];
+
+  // Draw return pipe (5)
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  returnPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.stroke();
+
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  returnPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.stroke();
+  drawLabel(5, 'Обратка в бак', 280, 92, 'охлаждение ТНВД и сброс лишнего');
+
+  // Draw supply pipe
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  mainPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.stroke();
+
+  ctx.strokeStyle = fuelSoft;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  mainPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.stroke();
+
+  // Animate particles along supply pipe
+  const speed = paused ? 0 : Math.max(0.0012, 0.0042 * (1 - 0.68 * ev.waxSeverity));
+  particles.forEach(p => {
+    p.t = (p.t + speed) % 1;
+    const [px, py] = pathPoint(mainPts, p.t);
+    ctx.beginPath();
+    if (ev.waxSeverity > 0.25 && p.t > 0.14 && p.t < 0.48) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(px - 2.5, py + p.off - 2.5, 5, 5);
+    } else if (ev.vaporSeverity > 0.3 && p.t > 0.25 && p.t < 0.72) {
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.arc(px, py + p.off * 0.7, 3.3, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = fuelColor;
+      ctx.arc(px, py + p.off * 0.6, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // Return particles
+  returnParticles.forEach(p => {
+    if (!paused) p.t = (p.t + 0.0028) % 1;
+    const [px, py] = pathPoint(returnPts, p.t);
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 1. Tank
+  drawRoundedRect(36, 185, 114, 125, 12, '#131c2b', '#475569', 2.5);
+  ctx.fillStyle = fuelSoft;
+  ctx.fillRect(40, 222, 106, 84);
+  if (mode === 'diesel' && ev.waterLevel > 0.12) {
+    const wh = Math.min(28, 6 + ev.waterLevel * 22);
+    ctx.fillStyle = 'rgba(59,130,246,0.55)';
+    ctx.fillRect(40, 306 - wh, 106, wh);
+  }
+  drawLabel(1, 'Бак', 40, 336, 'и подкачка');
+
+  // 2. Filter
+  drawRoundedRect(216, 190, 92, 104, 10, '#162032', ev.waxSeverity > 0.25 ? '#e74c3c' : '#475569', 2.5);
+  ctx.strokeStyle = ev.waxSeverity > 0.25 ? '#e2e8f0' : '#64748b';
+  ctx.lineWidth = 2;
+  for (let x = 230; x <= 294; x += 10) {
+    ctx.beginPath();
+    ctx.moveTo(x, 204);
+    ctx.lineTo(x + 4, 280);
+    ctx.stroke();
+  }
+  drawLabel(2, 'Фильтр', 214, 322, ev.waxSeverity > 0.25 ? 'забит парафином' : 'тонкой очистки');
+
+  // 3. High-pressure pump (ТНВД)
+  drawRoundedRect(382, 192, 106, 98, 12, '#172336', '#475569', 2.5);
+  ctx.fillStyle = fuelColor;
+  ctx.beginPath();
+  ctx.arc(435, 241, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0b1017';
+  ctx.beginPath();
+  ctx.arc(435, 241, 8, 0, Math.PI * 2);
+  ctx.fill();
+  const rot = crankAngle * 1.5;
+  ctx.strokeStyle = '#0b1017';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(435, 241);
+  ctx.lineTo(435 + Math.cos(rot) * 18, 241 + Math.sin(rot) * 18);
+  ctx.stroke();
+  drawLabel(3, 'ТНВД', 382, 322, mode === 'diesel' ? '1600–2500 бар' : '150–350 бар');
+
+  // 4. Common Rail
+  drawRoundedRect(540, 214, 128, 52, 14, '#1e293b', '#64748b', 2.5);
+  ctx.fillStyle = fuelSoft;
+  ctx.fillRect(548, 224, 112, 32);
+  ctx.fillStyle = '#e8eef7';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(ev.railPressure + ' бар', 604, 244);
+  ctx.textAlign = 'left';
+  drawLabel(4, 'Рампа', 548, 294, 'аккумулятор давления');
+
+  // Engine Cylinder block (right side: 6, 7, 8)
+  const cx = 860;
+  const cylLeft = 770;
+  const cylW = 180;
+  const cylTop = 105;
+  const cylH = 225;
+
+  // Crankshaft kinematics
+  if (!paused) crankAngle = (crankAngle + 0.055) % (Math.PI * 2);
+  const phase = crankAngle / (Math.PI * 2); // 0..1 cycle
+  const stroke = 54;
+  const pistonTop = 160 + (1 - Math.cos(crankAngle)) * stroke;
+  const pistonH = 44;
+  const crankX = cx;
+  const crankY = 392;
+  const pinR = 36;
+  const pinX = crankX + Math.sin(crankAngle) * pinR;
+  const pinY = crankY - Math.cos(crankAngle) * pinR;
+
+  // Cylinder chamber background + combustion flash
+  drawRoundedRect(cylLeft, cylTop, cylW, cylH, 10, '#0f172a', '#64748b', 3);
+
+  const isInjecting = phase > 0.43 && phase < 0.54;
+  const isCombustion = phase >= 0.49 && phase < 0.70;
+  if (isCombustion) {
+    const alpha = Math.sin(((phase - 0.49) / 0.21) * Math.PI);
+    const grad = ctx.createRadialGradient(cx, cylTop + 34, 6, cx, cylTop + 42, 95);
+    if (ev.knock) {
+      grad.addColorStop(0, `rgba(255,255,255,${0.95 * alpha})`);
+      grad.addColorStop(0.5, `rgba(239,68,68,${0.85 * alpha})`);
+      grad.addColorStop(1, 'rgba(239,68,68,0)');
+    } else {
+      grad.addColorStop(0, `rgba(254,240,138,${0.92 * alpha})`);
+      grad.addColorStop(0.55, `rgba(251,146,60,${0.72 * alpha})`);
+      grad.addColorStop(1, 'rgba(251,146,60,0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(cylLeft + 3, cylTop + 3, cylW - 6, Math.max(10, pistonTop - cylTop - 3));
+  }
+
+  // Valves (7)
+  const intakeOpen = phase > 0.05 && phase < 0.26 ? 12 : 0;
+  const exhaustOpen = phase > 0.76 && phase < 0.96 ? 12 : 0;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 4;
+  // Intake valve
+  ctx.beginPath();
+  ctx.moveTo(812, 74 + intakeOpen);
+  ctx.lineTo(812, 109 + intakeOpen);
+  ctx.moveTo(796, 109 + intakeOpen);
+  ctx.lineTo(828, 109 + intakeOpen);
+  ctx.stroke();
+  // Exhaust valve
+  ctx.beginPath();
+  ctx.moveTo(908, 74 + exhaustOpen);
+  ctx.lineTo(908, 109 + exhaustOpen);
+  ctx.moveTo(892, 109 + exhaustOpen);
+  ctx.lineTo(924, 109 + exhaustOpen);
+  ctx.stroke();
+
+  // Injector (6) mounted angled into head
+  ctx.strokeStyle = fuelColor;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(754, 128);
+  ctx.lineTo(796, 114);
+  ctx.stroke();
+  if (ev.gumsLevel > 0.42) {
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.arc(797, 114, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (isInjecting) {
+    ctx.fillStyle = mode === 'diesel' ? 'rgba(56,189,248,0.5)' : 'rgba(245,158,11,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(797, 114);
+    ctx.lineTo(855, pistonTop - 4);
+    ctx.lineTo(822, pistonTop - 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Spark plug for petrol
+  if (mode === 'petrol') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(cx - 4, 72, 8, 36);
+    if (phase > 0.47 && phase < 0.52) {
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, 108);
+      ctx.lineTo(cx - 6, 117);
+      ctx.lineTo(cx + 5, 123);
+      ctx.stroke();
+    }
+  }
+
+  // Connecting rod & Crankshaft
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(cx, pistonTop + pistonH * 0.65);
+  ctx.lineTo(pinX, pinY);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(crankX, crankY, pinR + 8, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(pinX, pinY, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Piston (8)
+  drawRoundedRect(cylLeft + 8, pistonTop, cylW - 16, pistonH, 6, '#334155', '#94a3b8', 2.5);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.arc(cx, pistonTop + pistonH * 0.65, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawLabel(6, 'Форсунка', 666, 62, mode === 'petrol' && ev.gumsLevel > 0.42 ? 'налёт смол' : 'распыл в цилиндр');
+  drawLabel(7, 'Цилиндр и клапаны', 822, 42, mode === 'petrol' ? 'со свечой зажигания' : 'сжатие воздуха');
+  drawLabel(8, 'Поршень и коленвал', 776, 452, ev.knock ? (mode === 'diesel' ? 'жёсткая вспышка!' : 'детонация!') : 'рабочий ход');
+
+  requestAnimationFrame(draw);
+}
+
+document.getElementById('btnDiesel').onclick = () => {
+  mode = 'diesel';
+  renderControls();
+  updateDiagnostics();
+};
+document.getElementById('btnPetrol').onclick = () => {
+  mode = 'petrol';
+  renderControls();
+  updateDiagnostics();
+};
+document.getElementById('btnPause').onclick = (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? 'Продолжить' : 'Пауза';
+};
+
+renderControls();
+updateDiagnostics();
+draw();
+</script>
+</body>
+</html>

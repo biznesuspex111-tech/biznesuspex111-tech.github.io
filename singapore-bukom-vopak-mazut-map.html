@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Перевалка мазута: Aster Bukom → танкер → Vopak Sebarok (Сингапур)</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --panel: #ffffff;
+    --ink: #17202a;
+    --muted: #52606d;
+    --line: #d5dde5;
+    --accent: #b45309;
+    --oil: #3b2718;
+    --oil-hot: #d97706;
+    --sea: #dcebf7;
+    --island: #e9e4d8;
+    --green: #0f766e;
+    --red: #b91c1c;
+    --shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 17px;
+  }
+  header .sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button.preset {
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--ink);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.preset.active {
+    background: var(--oil);
+    border-color: var(--oil);
+    color: #fff;
+  }
+  .controls {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px 18px;
+  }
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .ctrl label span.val {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .ctrl input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 315px;
+    gap: 14px;
+    padding: 14px 20px 24px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 12px;
+  }
+  .map-wrap {
+    overflow-x: auto;
+  }
+  svg#scene {
+    width: 100%;
+    min-width: 920px;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: var(--sea);
+  }
+  .node {
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+  .node:hover { filter: brightness(1.06); }
+  .node.selected .hl {
+    stroke: #f59e0b;
+    stroke-width: 3.5px;
+  }
+  .pipe-bg {
+    fill: none;
+    stroke: #475569;
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pipe-core {
+    fill: none;
+    stroke: var(--oil);
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pipe-flow {
+    fill: none;
+    stroke: var(--oil-hot);
+    stroke-width: 4;
+    stroke-dasharray: 10 10;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: flow 1s linear infinite;
+  }
+  .pipe-flow.paused {
+    animation-play-state: paused;
+    stroke: #94a3b8;
+  }
+  @keyframes flow {
+    to { stroke-dashoffset: -20; }
+  }
+  .label-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    fill: #0f172a;
+  }
+  .label-sub {
+    font-size: 10.5px;
+    fill: #334155;
+    font-weight: 600;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .side h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+  }
+  .side p {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+    margin-bottom: 6px;
+  }
+  .btn-esd {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: none;
+    background: var(--red);
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .btn-esd.open {
+    background: var(--green);
+  }
+  table.metrics {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.metrics td {
+    padding: 5px 0;
+    border-bottom: 1px solid #edf2f7;
+  }
+  table.metrics td:last-child {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  table.metrics tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Перевалка мазута: Aster Bukom → танкер → Vopak Sebarok (Сингапур)</h1>
+    <div class="sub">Интерактивная схема подачи мазута по трубопроводам причала в резервуарный парк (кликните по любому узлу)</div>
+  </div>
+  <div class="presets">
+    <button class="preset active" data-preset="vlsfo">VLSFO 0,5% (штатно)</button>
+    <button class="preset" data-preset="hsfo">HSFO 380 (высокая вязкость)</button>
+    <button class="preset" data-preset="topping">Долив (topping-off)</button>
+    <button class="preset" data-preset="esd">Закрыть клапан ESD</button>
+  </div>
+</header>
+
+<section class="controls">
+  <div class="ctrl">
+    <label>Скорость перекачки <span class="val" id="v-rate">1 400 м³/ч</span></label>
+    <input type="range" id="s-rate" min="200" max="3000" step="50" value="1400">
+  </div>
+  <div class="ctrl">
+    <label>Температура мазута в линии <span class="val" id="v-temp">55 °C</span></label>
+    <input type="range" id="s-temp" min="35" max="80" step="1" value="55">
+  </div>
+  <div class="ctrl">
+    <label>Объём партии на танкере <span class="val" id="v-cargo">30 000 м³</span></label>
+    <input type="range" id="s-cargo" min="5000" max="60000" step="1000" value="30000">
+  </div>
+  <div class="ctrl">
+    <label>Прогресс выгрузки <span class="val" id="v-prog">45%</span></label>
+    <input type="range" id="s-prog" min="0" max="100" step="1" value="45">
+  </div>
+</section>
+
+<main class="layout">
+  <div class="card map-wrap">
+    <svg id="scene" viewBox="0 0 1060 540" xmlns="http://www.w3.org/2000/svg">
+      <!-- Морская акватория -->
+      <path d="M 0 110 Q 260 95 530 112 T 1060 108 L 1060 540 L 0 540 Z" fill="#cfe4f5"/>
+      <text x="530" y="42" class="label-title" text-anchor="middle">Сингапурский пролив (подходы к Pulau Bukom и Pulau Sebarok)</text>
+
+      <!-- Остров Pulau Bukom (Aster Bukom) -->
+      <g class="node" data-id="bukom">
+        <path class="hl" d="M 24 150 Q 120 120 220 155 Q 245 250 215 360 Q 115 390 26 355 Q 8 250 24 150 Z" fill="#e9e4d8" stroke="#bfb6a2" stroke-width="2"/>
+        <rect x="52" y="185" width="44" height="72" rx="6" fill="#7c2d12"/>
+        <rect x="108" y="172" width="24" height="85" rx="8" fill="#475569"/>
+        <rect x="142" y="198" width="46" height="59" rx="6" fill="#9a3412"/>
+        <circle cx="80" cy="306" r="24" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <circle cx="145" cy="306" r="24" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <text x="122" y="144" class="label-title" text-anchor="middle">Pulau Bukom</text>
+        <text x="122" y="160" class="label-sub" text-anchor="middle">Aster Bukom Complex</text>
+        <text x="122" y="348" class="label-sub" text-anchor="middle">Производство мазута</text>
+      </g>
+
+      <!-- Остров Pulau Sebarok (Vopak Sebarok Terminal) -->
+      <g class="node" data-id="vopak">
+        <path class="hl" d="M 745 140 Q 890 115 1030 148 Q 1048 275 1025 405 Q 885 430 742 395 Q 722 268 745 140 Z" fill="#e9e4d8" stroke="#bfb6a2" stroke-width="2"/>
+        <text x="888" y="142" class="label-title" text-anchor="middle">Pulau Sebarok</text>
+        <text x="888" y="158" class="label-sub" text-anchor="middle">Vopak Sebarok Terminal</text>
+        <!-- Резервуар с динамическим уровнем -->
+        <rect x="782" y="190" width="92" height="118" rx="10" fill="#cbd5e1" stroke="#334155" stroke-width="2.5"/>
+        <rect id="tank-vopak-fill" x="785" y="250" width="86" height="55" rx="6" fill="#3b2718"/>
+        <text x="828" y="325" class="label-sub" text-anchor="middle">Резервуар HFO/VLSFO</text>
+        <text id="tank-vopak-txt" x="828" y="246" class="label-title" text-anchor="middle" fill="#0f172a">45%</text>
+        <!-- Блок смешения и подогрева -->
+        <rect x="898" y="196" width="108" height="54" rx="8" fill="#0f766e"/>
+        <text x="952" y="218" class="label-sub" text-anchor="middle" style="fill:#fff;">Blending / Heating</text>
+        <text x="952" y="234" class="label-sub" text-anchor="middle" style="fill:#fde68a;">подогрев и блендинг</text>
+        <!-- Причал бункерных барж -->
+        <rect x="898" y="276" width="108" height="52" rx="8" fill="#334155"/>
+        <text x="952" y="298" class="label-sub" text-anchor="middle" style="fill:#fff;">Бункерная баржа</text>
+        <text x="952" y="314" class="label-sub" text-anchor="middle" style="fill:#e2e8f0;">concurrent bunkering</text>
+        <text x="888" y="378" class="label-sub" text-anchor="middle">9 причалов • осадка до 17,6 м</text>
+      </g>
+
+      <!-- Трубопроводная эстакада и линии -->
+      <path class="pipe-bg" d="M 169 306 L 268 306 L 268 274 L 315 274"/>
+      <path class="pipe-core" d="M 169 306 L 268 306 L 268 274 L 315 274"/>
+      <path class="pipe-flow" id="flow-1" d="M 169 306 L 268 306 L 268 274 L 315 274"/>
+
+      <path class="pipe-bg" d="M 485 274 L 545 274 L 545 250 L 605 250"/>
+      <path class="pipe-core" d="M 485 274 L 545 274 L 545 250 L 605 250"/>
+      <path class="pipe-flow" id="flow-2" d="M 485 274 L 545 274 L 545 250 L 605 250"/>
+
+      <path class="pipe-bg" d="M 655 250 L 782 250"/>
+      <path class="pipe-core" d="M 655 250 L 782 250"/>
+      <path class="pipe-flow" id="flow-3" d="M 655 250 L 782 250"/>
+
+      <path class="pipe-bg" d="M 874 224 L 898 224"/>
+      <path class="pipe-core" d="M 874 224 L 898 224"/>
+      <path class="pipe-flow" id="flow-4" d="M 874 224 L 898 224"/>
+
+      <!-- Танкер-перевозчик у причала -->
+      <g class="node" data-id="tanker">
+        <path class="hl" d="M 310 242 L 455 242 L 490 274 L 455 306 L 310 306 Q 294 274 310 242 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+        <rect x="330" y="254" width="110" height="40" rx="5" fill="#475569"/>
+        <rect id="tanker-cargo-fill" x="332" y="256" width="60" height="36" rx="4" fill="#d97706"/>
+        <text x="398" y="228" class="label-title" text-anchor="middle">Танкер (партия мазута)</text>
+        <text id="tanker-cargo-txt" x="398" y="326" class="label-sub" text-anchor="middle">Остаток на борту: 16 500 м³</text>
+      </g>
+
+      <!-- Стендер, расходомер и клапан ESD на причале Vopak -->
+      <g class="node" data-id="manifold">
+        <rect class="hl" x="598" y="218" width="64" height="64" rx="10" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <circle id="esd-dot" cx="630" cy="242" r="10" fill="#0f766e"/>
+        <text x="630" y="268" class="label-sub" text-anchor="middle" style="font-size:9.5px;">MLA / ESD</text>
+        <text x="630" y="205" class="label-sub" text-anchor="middle">Причальный узел</text>
+        <text x="630" y="300" class="label-sub" text-anchor="middle">учёт и отсечка</text>
+      </g>
+
+      <!-- Подпись маршрута -->
+      <rect x="260" y="446" width="540" height="58" rx="10" fill="rgba(255,255,255,0.9)" stroke="#cbd5e1"/>
+      <text x="530" y="469" class="label-title" text-anchor="middle">Цепочка перевалки: Aster Bukom → танкер → стендер (MLA) → линия с подогревом → резервуар Vopak Sebarok</text>
+      <text id="status-banner" x="530" y="490" class="label-sub" text-anchor="middle">Поток открыт • расчётное время выгрузки партии: 21,4 ч</text>
+    </svg>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <div class="badge" id="info-badge">Узел схемы</div>
+      <h2 id="info-title">Причальный узел (MLA / ESD)</h2>
+      <p id="info-desc">Морские наливные стендеры (Marine Loading Arms) соединяют манифольд танкера с береговой линией Vopak Sebarok. Здесь стоят узел учёта и клапан аварийной отсечки (ESD).</p>
+      <button class="btn-esd" id="btn-esd">Закрыть клапан ESD (стоп потока)</button>
+    </div>
+
+    <div class="card">
+      <h2>Параметры перекачки</h2>
+      <table class="metrics">
+        <tr><td>Подача в линию</td><td id="m-rate">1 400 м³/ч</td></tr>
+        <tr><td>Температура мазута</td><td id="m-temp">55 °C</td></tr>
+        <tr><td>Ориентир. вязкость в трубе</td><td id="m-visc">92 мм²/с</td></tr>
+        <tr><td>Перекачано в резервуар</td><td id="m-done">13 500 м³</td></tr>
+        <tr><td>Осталось на танкере</td><td id="m-left">16 500 м³</td></tr>
+        <tr><td>Время до конца выгрузки</td><td id="m-eta">11,8 ч</td></tr>
+      </table>
+    </div>
+  </aside>
+</main>
+
+<script>
+const INFO = {
+  bukom: {
+    badge: "Источник продукта",
+    title: "Aster Bukom (Pulau Bukom)",
+    desc: "Интегрированный нефтеперерабатывающий и нефтехимический комплекс Aster Chemicals and Energy (бывший актив Shell, перешедший к СП Chandra Asri и Glencore 1 апреля 2025 года). Отгружает мазут и другие нефтепродукты через сеть причалов."
+  },
+  tanker: {
+    badge: "Морская доставка",
+    title: "Танкер-перевозчик",
+    desc: "Доставляет партию мазута от причала Aster Bukom к причалу Vopak Sebarok и подаёт продукт судовыми грузовыми насосами в береговой коллектор."
+  },
+  manifold: {
+    badge: "Причал и безопасность",
+    title: "Причальный узел (MLA / ESD)",
+    desc: "Морские наливные стендеры (Marine Loading Arms) соединяют манифольд танкера с береговой линией Vopak Sebarok. Клапан ESD мгновенно перекрывает поток при превышении давления или утечке."
+  },
+  vopak: {
+    badge: "Приёмный терминал",
+    title: "Vopak Sebarok Terminal (Pulau Sebarok)",
+    desc: "Крупный терминал хранения и смешения нефтепродуктов и судового топлива в Сингапуре (9 причалов, осадка до 17,6 м, резервуары от 1 300 до 56 000 м³, подогрев и блендинг)."
+  }
+};
+
+let esdClosed = false;
+let selected = "manifold";
+let grade = "vlsfo";
+
+const sRate = document.getElementById("s-rate");
+const sTemp = document.getElementById("s-temp");
+const sCargo = document.getElementById("s-cargo");
+const sProg = document.getElementById("s-prog");
+
+function fmtInt(n) {
+  return Math.round(n).toLocaleString("ru-RU");
+}
+
+function update() {
+  const rate = esdClosed ? 0 : Number(sRate.value);
+  const temp = Number(sTemp.value);
+  const cargo = Number(sCargo.value);
+  const prog = Number(sProg.value);
+
+  const done = cargo * (prog / 100);
+  const left = cargo - done;
+  const eta = rate > 0 ? (left / rate) : Infinity;
+
+  const baseVisc = grade === "hsfo" ? 380 : 180;
+  const visc = Math.max(18, Math.round(baseVisc * Math.exp(-0.032 * (temp - 50))));
+
+  document.getElementById("v-rate").textContent = fmtInt(Number(sRate.value)) + " м³/ч";
+  document.getElementById("v-temp").textContent = temp + " °C";
+  document.getElementById("v-cargo").textContent = fmtInt(cargo) + " м³";
+  document.getElementById("v-prog").textContent = prog + "%";
+
+  document.getElementById("m-rate").textContent = rate > 0 ? fmtInt(rate) + " м³/ч" : "0 м³/ч (ESD закрыт)";
+  document.getElementById("m-temp").textContent = temp + " °C";
+  document.getElementById("m-visc").textContent = visc + " мм²/с";
+  document.getElementById("m-done").textContent = fmtInt(done) + " м³";
+  document.getElementById("m-left").textContent = fmtInt(left) + " м³";
+  document.getElementById("m-eta").textContent = isFinite(eta) ? eta.toFixed(1).replace(".", ",") + " ч" : "остановлено";
+
+  const tankH = Math.max(4, Math.round(112 * (prog / 100)));
+  const tankFill = document.getElementById("tank-vopak-fill");
+  tankFill.setAttribute("y", 305 - tankH);
+  tankFill.setAttribute("height", tankH);
+  document.getElementById("tank-vopak-txt").textContent = prog + "%";
+
+  const shipW = Math.max(2, Math.round(106 * (1 - prog / 100)));
+  document.getElementById("tanker-cargo-fill").setAttribute("width", shipW);
+  document.getElementById("tanker-cargo-txt").textContent = "Остаток на борту: " + fmtInt(left) + " м³";
+
+  const dur = rate > 0 ? Math.max(0.35, 2200 / rate) : 99;
+  document.querySelectorAll(".pipe-flow").forEach(p => {
+    p.classList.toggle("paused", esdClosed || rate === 0);
+    p.style.animationDuration = dur.toFixed(2) + "s";
+  });
+
+  document.getElementById("esd-dot").setAttribute("fill", esdClosed ? "#b91c1c" : "#0f766e");
+  const btn = document.getElementById("btn-esd");
+  btn.textContent = esdClosed ? "Открыть клапан ESD (возобновить поток)" : "Закрыть клапан ESD (стоп потока)";
+  btn.classList.toggle("open", esdClosed);
+
+  document.getElementById("status-banner").textContent = esdClosed
+    ? "Клапан ESD закрыт — перекачка остановлена"
+    : `Поток открыт (${fmtInt(rate)} м³/ч) • до конца выгрузки: ${eta.toFixed(1).replace(".", ",")} ч`;
+
+  document.querySelectorAll(".node").forEach(n => {
+    n.classList.toggle("selected", n.dataset.id === selected);
+  });
+}
+
+document.querySelectorAll(".node").forEach(n => {
+  n.addEventListener("click", () => {
+    selected = n.dataset.id;
+    const item = INFO[selected];
+    document.getElementById("info-badge").textContent = item.badge;
+    document.getElementById("info-title").textContent = item.title;
+    document.getElementById("info-desc").textContent = item.desc;
+    update();
+  });
+});
+
+document.getElementById("btn-esd").addEventListener("click", () => {
+  esdClosed = !esdClosed;
+  update();
+});
+
+[sRate, sTemp, sCargo, sProg].forEach(el => el.addEventListener("input", update));
+
+document.querySelectorAll("button.preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("button.preset").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const id = btn.dataset.preset;
+    esdClosed = (id === "esd");
+    if (id === "vlsfo") {
+      grade = "vlsfo"; sRate.value = 1400; sTemp.value = 55; sCargo.value = 30000; sProg.value = 45;
+    } else if (id === "hsfo") {
+      grade = "hsfo"; sRate.value = 1100; sTemp.value = 66; sCargo.value = 40000; sProg.value = 35;
+    } else if (id === "topping") {
+      grade = "vlsfo"; sRate.value = 450; sTemp.value = 54; sCargo.value = 30000; sProg.value = 92;
+    }
+    update();
+  });
+});
+
+update();
+</script>
+</body>
+</html>

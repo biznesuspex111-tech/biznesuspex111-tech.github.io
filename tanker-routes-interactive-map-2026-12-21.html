@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Интерактивная карта танкерных маршрутов и судового топлива (21.12.2026)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header { padding: 10px 16px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; }
+  header .sub { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, input, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 5px 9px; font-size: 12px; }
+  button { cursor: pointer; }
+  button.active { background: #0284c7; border-color: #38bdf8; font-weight: 600; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 370px; min-height: 0; }
+  .map-wrap { position: relative; background: #0b1628; overflow: hidden; display: flex; flex-direction: column; }
+  svg#map { width: 100%; height: 100%; flex: 1; cursor: grab; }
+  svg#map:active { cursor: grabbing; }
+  .map-bar { padding: 6px 12px; background: #111c30; border-top: 1px solid #1e293b; font-size: 11px; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .swatch { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+  aside { background: #1e293b; border-left: 1px solid #334155; display: flex; flex-direction: column; min-height: 0; }
+  .card { padding: 12px; border-bottom: 1px solid #334155; background: #162032; font-size: 12px; }
+  .card h2 { margin: 0 0 6px 0; font-size: 14px; color: #f8fafc; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .kv div { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; }
+  .kv span { display: block; font-size: 10px; color: #94a3b8; }
+  .kv strong { font-size: 12px; color: #f8fafc; }
+  .list { flex: 1; overflow-y: auto; padding: 8px; }
+  .item { padding: 8px 10px; margin-bottom: 6px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; cursor: pointer; transition: border-color 0.12s; }
+  .item:hover, .item.selected { border-color: #38bdf8; background: #172554; }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .item-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+  @media (max-width: 900px) {
+    body { height: auto; overflow: auto; }
+    main { grid-template-columns: 1fr; }
+    .map-wrap { height: 420px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Танкерные маршруты и судовое топливо — 21 декабря 2026</h1>
+    <div class="sub">Howe Robinson Partners &amp; S&amp;P Global Platts · 43 маршрута · 6 классов тоннажа · автономный интерактивный файл</div>
+  </div>
+  <div class="controls">
+    <select id="grpFilter" aria-label="Класс судна">
+      <option value="ALL">Все классы (43)</option>
+      <option value="VLCC">VLCC (6)</option>
+      <option value="Suezmax">Suezmax (6)</option>
+      <option value="Aframax">Aframax (8)</option>
+      <option value="Panamax / DPP">Panamax / DPP (4)</option>
+      <option value="LR2 / LR1 (CPP)">LR2 / LR1 CPP (5)</option>
+      <option value="MR / Small (CPP)">MR / Small CPP (14)</option>
+    </select>
+    <select id="tierFilter" aria-label="Градация TCE">
+      <option value="ALL">Все уровни TCE</option>
+      <option value="1">Уровень 1 (≥ $300k/сут)</option>
+      <option value="2">Уровень 2 ($180k–$299k)</option>
+      <option value="3">Уровень 3 ($100k–$179k)</option>
+      <option value="4">Уровень 4 (&lt; $100k/сут)</option>
+    </select>
+    <button id="scrubberBtn" type="button">Скруббер: НЕТ (VLSFO)</button>
+    <button id="ecaBtn" type="button" class="active">Зоны ECA: ВКЛ</button>
+    <input id="searchBox" type="search" placeholder="Поиск (код или порт)..." style="width:155px;">
+    <button id="resetZoom" type="button">Сброс вида</button>
+  </div>
+</header>
+
+<main>
+  <div class="map-wrap">
+    <svg id="map" viewBox="0 0 1100 500"></svg>
+    <div class="map-bar">
+      <div>
+        <span class="swatch" style="background:#ef4444;"></span>VLCC
+        &nbsp;<span class="swatch" style="background:#f97316;"></span>Suezmax
+        &nbsp;<span class="swatch" style="background:#eab308;"></span>Aframax
+        &nbsp;<span class="swatch" style="background:#22c55e;"></span>Panamax/DPP
+        &nbsp;<span class="swatch" style="background:#38bdf8;"></span>LR2/LR1
+        &nbsp;<span class="swatch" style="background:#a78bfa;"></span>MR/Small
+      </div>
+      <div>Колесо мыши — масштаб · перетаскивание — сдвиг · клик по линии или хабу — детали</div>
+    </div>
+  </div>
+  <aside>
+    <div class="card" id="detailCard">
+      <h2>Выберите маршрут или бункерный хаб</h2>
+      <div style="color:#94a3b8;">Нажмите на любую линию маршрута на карте или в списке ниже, чтобы увидеть ставку, TCE, EU ETS и рабочую марку топлива.</div>
+    </div>
+    <div class="list" id="routeList"></div>
+  </aside>
+</main>
+
+<script>
+const ROUTES = [{"grp": "VLCC", "code": "TD3C", "name": "Ras Tanura → Ningbo", "cargo": "270kt", "rate": "WS 688.00", "eco": 725117, "noneco": 717694, "ytd_eco": 604124, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Fujairah / Singapore", "eca": false, "coords": [[50.16, 26.64], [56.5, 26.2], [68, 16], [80, 5.5], [103.8, 1.2], [114, 15], [121.88, 29.93]]}, {"grp": "VLCC", "code": "TD15", "name": "West Africa → Ningbo", "cargo": "260kt", "rate": "WS 240.00", "eco": 221148, "noneco": 213815, "ytd_eco": 225075, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[7.16, 4.33], [5, -15], [18.4, -35.5], [55, -20], [85, 2], [103.8, 1.2], [115, 16], [121.88, 29.93]]}, {"grp": "VLCC", "code": "TD22", "name": "Galveston → Ningbo", "cargo": "270kt", "rate": "$29.30m", "eco": 216901, "noneco": 210113, "ytd_eco": 197137, "ets": "—", "fuel_no_scrubber": "LSMGO 0.1% (US ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (US ECA) + HSFO 380", "hub": "Houston / Singapore", "eca": true, "coords": [[-94.79, 29.3], [-83, 24], [-60, 12], [-20, -15], [18.4, -35.5], [60, -15], [103.8, 1.2], [121.88, 29.93]]}, {"grp": "VLCC", "code": "VLCC-TA", "name": "Galveston → Rotterdam", "cargo": "270kt", "rate": "$16.50m", "eco": 353603, "noneco": 345937, "ytd_eco": 255446, "ets": "$7,059 / $8,495", "fuel_no_scrubber": "LSMGO / DMA MGO 0.1% (ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (ECA) + HSFO 380", "hub": "Houston / Rotterdam", "eca": true, "coords": [[-94.79, 29.3], [-80, 25], [-50, 36], [-12, 48], [4.15, 51.95]]}, {"grp": "VLCC", "code": "BRZ-CN", "name": "Angra Dos Reis → Qingdao", "cargo": "260kt", "rate": "WS 230.00", "eco": 220111, "noneco": 212794, "ytd_eco": 222695, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[-44.32, -23.01], [-10, -32], [18.4, -35.5], [62, -12], [103.8, 1.2], [116, 18], [120.32, 36.07]]}, {"grp": "VLCC", "code": "TD34", "name": "Gulf of Oman → China", "cargo": "270kt", "rate": "WS 267.00", "eco": 263190, "noneco": 255846, "ytd_eco": 350903, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Fujairah / Singapore", "eca": false, "coords": [[58.6, 23.6], [70, 15], [82, 5.5], [103.8, 1.2], [114, 16], [121.88, 29.93]]}, {"grp": "Suezmax", "code": "TD6", "name": "CPC → Augusta", "cargo": "135kt", "rate": "WS 470.00", "eco": 347845, "noneco": 341593, "ytd_eco": 289465, "ets": "$4,884 / $6,054", "fuel_no_scrubber": "VLSFO 0.5% (ЧМ) + LSMGO 0.1% (Med ECA)", "fuel_scrubber": "HSFO (ЧМ) + LSMGO 0.1% / скруббер", "hub": "Genoa / Med", "eca": true, "coords": [[37.65, 44.68], [29.1, 41.2], [25, 38], [15.22, 37.23]]}, {"grp": "Suezmax", "code": "TD20", "name": "Bonny Offshore → Rotterdam", "cargo": "130kt", "rate": "WS 298.90", "eco": 158331, "noneco": 155206, "ytd_eco": 163001, "ets": "$5,252 / $6,026", "fuel_no_scrubber": "VLSFO 0.5% + DMA MGO 0.1% (NWE ECA)", "fuel_scrubber": "HSFO 380 + DMA MGO 0.1% (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[7.16, 4.33], [-12, 12], [-17, 30], [-10, 46], [4.15, 51.95]]}, {"grp": "Suezmax", "code": "TD23", "name": "Basrah → Lavera (Cape)", "cargo": "140kt", "rate": "WS 868.00", "eco": 578419, "noneco": 575250, "ytd_eco": 320433, "ets": "$5,205 / $5,792", "fuel_no_scrubber": "VLSFO 0.5% + LSMGO 0.1% (Med ECA)", "fuel_scrubber": "HSFO 380 + LSMGO 0.1% (Med ECA)", "hub": "Fujairah / Genoa", "eca": true, "coords": [[48.8, 29.68], [56.5, 26.2], [48, -10], [18.4, -35.5], [-10, 0], [-12, 35], [-5.4, 36], [5.0, 43.39]]}, {"grp": "Suezmax", "code": "TD33", "name": "Corpus Christi → Rotterdam", "cargo": "145kt", "rate": "WS 282.50", "eco": 175509, "noneco": 171725, "ytd_eco": 164977, "ets": "$5,387 / $6,141", "fuel_no_scrubber": "LSMGO / DMA MGO 0.1% (ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (ECA) + HSFO 380", "hub": "Houston / Rotterdam", "eca": true, "coords": [[-97.4, 27.81], [-81, 25], [-50, 37], [-12, 48], [4.15, 51.95]]}, {"grp": "Suezmax", "code": "USG-SG", "name": "USG → Singapore (Cape)", "cargo": "145kt", "rate": "$20.00m", "eco": 170896, "noneco": 168164, "ytd_eco": 122625, "ets": "—", "fuel_no_scrubber": "LSMGO 0.1% (US ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (US ECA) + HSFO 380", "hub": "Houston / Singapore", "eca": true, "coords": [[-95.02, 29.73], [-81, 24], [-50, 8], [-12, -18], [18.4, -35.5], [62, -12], [103.82, 1.26]]}, {"grp": "Suezmax", "code": "TD27", "name": "Guyana → Rotterdam", "cargo": "130kt", "rate": "WS 295.00", "eco": 152658, "noneco": 149040, "ytd_eco": 162654, "ets": "$5,272 / $6,079", "fuel_no_scrubber": "VLSFO 0.5% + DMA MGO 0.1% (NWE ECA)", "fuel_scrubber": "HSFO 380 + DMA MGO 0.1% (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[-58.16, 6.81], [-40, 24], [-16, 42], [4.15, 51.95]]}, {"grp": "Aframax", "code": "TD7", "name": "Hound Point → Wilhelmshaven", "cargo": "80kt", "rate": "WS 355.00", "eco": 273652, "noneco": 260437, "ytd_eco": 155705, "ets": "$4,069 / $7,075", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[-3.37, 56.0], [2.5, 55.2], [8.15, 53.52]]}, {"grp": "Aframax", "code": "TD8", "name": "Mina Al Ahmadi → Singapore", "cargo": "80kt", "rate": "WS 972.00", "eco": 301376, "noneco": 295929, "ytd_eco": 159897, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Fujairah / Singapore", "eca": false, "coords": [[48.16, 29.07], [56.5, 26.2], [70, 15], [82, 5.5], [103.82, 1.26]]}, {"grp": "Aframax", "code": "TD9", "name": "Covenas → Corpus Christi", "cargo": "70kt", "rate": "WS 585.00", "eco": 189848, "noneco": 182038, "ytd_eco": 131024, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5% + LSMGO 0.1% (US ECA)", "fuel_scrubber": "HSFO 380 + LSMGO 0.1% (US ECA)", "hub": "Houston", "eca": true, "coords": [[-75.68, 9.41], [-84, 20], [-97.4, 27.81]]}, {"grp": "Aframax", "code": "TD14", "name": "Seria → Brisbane", "cargo": "80kt", "rate": "WS 359.00", "eco": 103570, "noneco": 98022, "ytd_eco": 74765, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[114.32, 4.61], [119, -8], [138, -10], [153.17, -27.38]]}, {"grp": "Aframax", "code": "TD19", "name": "Ceyhan → Lavera", "cargo": "80kt", "rate": "WS 435.00", "eco": 192424, "noneco": 181398, "ytd_eco": 144623, "ets": "$4,184 / $5,980", "fuel_no_scrubber": "LSMGO 0.1% (100% Med ECA)", "fuel_scrubber": "LSMGO 0.1% / скруббер (Med ECA)", "hub": "Genoa / Med", "eca": true, "coords": [[35.93, 36.85], [24, 35], [14, 38], [5.0, 43.39]]}, {"grp": "Aframax", "code": "TD25", "name": "Houston → Rotterdam", "cargo": "70kt", "rate": "WS 530.00", "eco": 166163, "noneco": 160591, "ytd_eco": 118695, "ets": "$4,187 / $5,353", "fuel_no_scrubber": "LSMGO / DMA MGO 0.1% (ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (ECA) + HSFO 380", "hub": "Houston / Rotterdam", "eca": true, "coords": [[-95.02, 29.73], [-80, 25], [-48, 38], [-11, 48.5], [4.15, 51.95]]}, {"grp": "Aframax", "code": "TD26", "name": "Cayo Arcas → Houston", "cargo": "70kt", "rate": "WS 597.50", "eco": 215587, "noneco": 204317, "ytd_eco": 152545, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5% + LSMGO 0.1% (US ECA)", "fuel_scrubber": "HSFO 380 + LSMGO 0.1% (US ECA)", "hub": "Houston", "eca": true, "coords": [[-91.97, 20.2], [-93.8, 25.5], [-95.02, 29.73]]}, {"grp": "Aframax", "code": "TD28", "name": "Vancouver → Ningbo", "cargo": "80kt", "rate": "$6.85m", "eco": 134791, "noneco": 129564, "ytd_eco": 102079, "ets": "—", "fuel_no_scrubber": "LSMGO 0.1% (NA ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (NA ECA) + HSFO 380", "hub": "Singapore", "eca": true, "coords": [[-123.11, 49.29], [-135, 48], [-150, 45], [155, 40], [140, 34], [121.88, 29.93]]}, {"grp": "Panamax / DPP", "code": "TD12", "name": "Antwerp → Houston", "cargo": "55kt", "rate": "WS 320.00", "eco": 76930, "noneco": 71031, "ytd_eco": 48142, "ets": "$2,688 / $3,464", "fuel_no_scrubber": "DMA MGO / LSMGO 0.1% (ECA) + VLSFO 0.5%", "fuel_scrubber": "DMA MGO 0.1% (ECA) + HSFO 380", "hub": "Rotterdam / Houston", "eca": true, "coords": [[4.4, 51.25], [-6, 49], [-45, 38], [-80, 25], [-95.02, 29.73]]}, {"grp": "Panamax / DPP", "code": "TD21", "name": "Mamonal → Houston", "cargo": "50kt", "rate": "WS 708.00", "eco": 157495, "noneco": 149325, "ytd_eco": 93018, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5% + LSMGO 0.1% (US ECA)", "fuel_scrubber": "HSFO 380 + LSMGO 0.1% (US ECA)", "hub": "Houston", "eca": true, "coords": [[-75.5, 10.32], [-85, 20], [-95.02, 29.73]]}, {"grp": "Panamax / DPP", "code": "X-Med", "name": "Cross-Med DPP", "cargo": "30kt", "rate": "WS 545.00", "eco": 97392, "noneco": 87345, "ytd_eco": 54780, "ets": "$4,419 / $6,870", "fuel_no_scrubber": "LSMGO 0.1% (100% Med ECA)", "fuel_scrubber": "LSMGO 0.1% / скруббер (Med ECA)", "hub": "Genoa / Med", "eca": true, "coords": [[15.22, 37.23], [10, 39], [5.0, 43.39]]}, {"grp": "Panamax / DPP", "code": "Baltic/UKC", "name": "Tallinn → Amsterdam", "cargo": "45kt", "rate": "WS 515.00", "eco": 157233, "noneco": 148914, "ytd_eco": 72753, "ets": "$4,433 / $6,876", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[24.75, 59.45], [16, 56], [10.5, 57.5], [4.89, 52.38]]}, {"grp": "LR2 / LR1 (CPP)", "code": "TC1", "name": "Ras Tanura → Yokohama", "cargo": "75kt", "rate": "WS 1075.00", "eco": 319599, "noneco": 314730, "ytd_eco": 162810, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Fujairah / Singapore", "eca": false, "coords": [[50.16, 26.64], [56.5, 26.2], [72, 14], [103.82, 1.26], [118, 18], [139.65, 35.44]]}, {"grp": "LR2 / LR1 (CPP)", "code": "TC20", "name": "Jubail → Rotterdam (Cape)", "cargo": "90kt", "rate": "$20.00m", "eco": 204481, "noneco": 199468, "ytd_eco": 103805, "ets": "$4,173 / $5,108", "fuel_no_scrubber": "VLSFO 0.5% + DMA MGO 0.1% (NWE ECA)", "fuel_scrubber": "HSFO 380 + DMA MGO 0.1% (ECA)", "hub": "Fujairah / Rotterdam", "eca": true, "coords": [[49.66, 27.01], [56.5, 26.2], [46, -12], [18.4, -35.5], [-12, 0], [-14, 32], [-6, 48.5], [4.15, 51.95]]}, {"grp": "LR2 / LR1 (CPP)", "code": "TC15", "name": "Skikda → Chiba", "cargo": "80kt", "rate": "$9.50m", "eco": 63852, "noneco": 59599, "ytd_eco": 59870, "ets": "—", "fuel_no_scrubber": "LSMGO 0.1% (Med ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (Med ECA) + HSFO 380", "hub": "Genoa / Singapore", "eca": true, "coords": [[6.91, 36.88], [22, 34], [32.5, 30.5], [43.5, 12.5], [74, 10], [103.82, 1.26], [122, 22], [140.05, 35.58]]}, {"grp": "LR2 / LR1 (CPP)", "code": "TC5", "name": "Ras Tanura → Yokohama", "cargo": "55kt", "rate": "WS 1020.00", "eco": 220666, "noneco": 215564, "ytd_eco": 123668, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Fujairah / Singapore", "eca": false, "coords": [[50.16, 26.64], [56.5, 26.2], [72, 13.5], [103.82, 1.26], [120, 20], [139.65, 35.44]]}, {"grp": "LR2 / LR1 (CPP)", "code": "TC8", "name": "Jubail → Rotterdam (Cape)", "cargo": "65kt", "rate": "$15.00m", "eco": 155166, "noneco": 149821, "ytd_eco": 81748, "ets": "$2,776 / $3,783", "fuel_no_scrubber": "VLSFO 0.5% + DMA MGO 0.1% (NWE ECA)", "fuel_scrubber": "HSFO 380 + DMA MGO 0.1% (ECA)", "hub": "Fujairah / Rotterdam", "eca": true, "coords": [[49.66, 27.01], [56.5, 26.2], [45, -14], [18.4, -35.5], [-12, 2], [-14, 34], [-5, 49], [4.15, 51.95]]}, {"grp": "MR / Small (CPP)", "code": "TC2", "name": "Rotterdam → New York", "cargo": "37kt", "rate": "WS 178.00", "eco": 18436, "noneco": 12771, "ytd_eco": 16560, "ets": "$2,233 / $2,926", "fuel_no_scrubber": "DMA MGO / LSMGO 0.1% (ECA) + VLSFO 0.5%", "fuel_scrubber": "DMA MGO 0.1% (ECA) + HSFO 380", "hub": "Rotterdam / New York", "eca": true, "coords": [[4.15, 51.95], [-8, 49], [-42, 45], [-74.04, 40.67]]}, {"grp": "MR / Small (CPP)", "code": "TC6", "name": "Skikda → Lavera", "cargo": "30kt", "rate": "WS 410.00", "eco": 85219, "noneco": 73082, "ytd_eco": 55128, "ets": "$1,821 / $4,187", "fuel_no_scrubber": "LSMGO 0.1% (100% Med ECA)", "fuel_scrubber": "LSMGO 0.1% / скруббер (Med ECA)", "hub": "Genoa / Med", "eca": true, "coords": [[6.91, 36.88], [6.0, 40.2], [5.0, 43.39]]}, {"grp": "MR / Small (CPP)", "code": "TC14", "name": "Houston → Amsterdam", "cargo": "38kt", "rate": "WS 480.00", "eco": 80370, "noneco": 75200, "ytd_eco": 44955, "ets": "$2,376 / $3,417", "fuel_no_scrubber": "LSMGO / DMA MGO 0.1% (ECA) + VLSFO 0.5%", "fuel_scrubber": "LSMGO 0.1% (ECA) + HSFO 380", "hub": "Houston / Rotterdam", "eca": true, "coords": [[-95.02, 29.73], [-80, 25], [-46, 39], [-8, 49], [4.89, 52.38]]}, {"grp": "MR / Small (CPP)", "code": "TC7", "name": "Singapore → Sydney", "cargo": "35kt", "rate": "WS 455.00", "eco": 57457, "noneco": 52648, "ytd_eco": 41856, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[103.82, 1.26], [115, -12], [113, -28], [132, -37], [151.21, -33.86]]}, {"grp": "MR / Small (CPP)", "code": "TC10", "name": "Yeosu → Los Angeles", "cargo": "40kt", "rate": "$3.85m", "eco": 71737, "noneco": 66744, "ytd_eco": 43124, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5% + LSMGO 0.1% (US ECA)", "fuel_scrubber": "HSFO 380 + LSMGO 0.1% (US ECA)", "hub": "Singapore", "eca": true, "coords": [[127.75, 34.74], [148, 38], [160, 39], [-135, 36], [-118.26, 33.74]]}, {"grp": "MR / Small (CPP)", "code": "TC11", "name": "Yeosu → Singapore", "cargo": "40kt", "rate": "$1.75m", "eco": 61109, "noneco": 55750, "ytd_eco": 32871, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[127.75, 34.74], [118, 20], [103.82, 1.26]]}, {"grp": "MR / Small (CPP)", "code": "TC12", "name": "Sikka → Chiba", "cargo": "35kt", "rate": "WS 416.00", "eco": 48534, "noneco": 43960, "ytd_eco": 30251, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[69.83, 22.48], [76, 8], [103.82, 1.26], [121, 21], [140.05, 35.58]]}, {"grp": "MR / Small (CPP)", "code": "TC17", "name": "Jubail → Dar es Salaam", "cargo": "35kt", "rate": "WS 905.00", "eco": 119529, "noneco": 114392, "ytd_eco": 76126, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Fujairah", "eca": false, "coords": [[49.66, 27.01], [56.5, 26.2], [54, 10], [39.29, -6.83]]}, {"grp": "MR / Small (CPP)", "code": "TC22", "name": "Yeosu → Botany Bay", "cargo": "35kt", "rate": "WS 540.00", "eco": 68114, "noneco": 63323, "ytd_eco": 40920, "ets": "—", "fuel_no_scrubber": "VLSFO 0.5%", "fuel_scrubber": "HSFO 380 CST / 3.5%", "hub": "Singapore", "eca": false, "coords": [[127.75, 34.74], [132, 12], [148, -10], [155, -26], [151.22, -33.98]]}, {"grp": "MR / Small (CPP)", "code": "TC23", "name": "Amsterdam → Le Havre", "cargo": "30kt", "rate": "WS 345.00", "eco": 67834, "noneco": 57094, "ytd_eco": 52006, "ets": "$3,134 / $6,247", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[4.89, 52.38], [2.0, 51.0], [0.11, 49.49]]}, {"grp": "MR / Small (CPP)", "code": "TC25", "name": "Rotterdam → Thames", "cargo": "15kt", "rate": "$0.36m", "eco": 55512, "noneco": 52608, "ytd_eco": 34839, "ets": "$1,155 / $1,529", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[4.15, 51.95], [2.2, 51.6], [0.5, 51.5]]}, {"grp": "MR / Small (CPP)", "code": "TC26", "name": "Karsto → Rotterdam", "cargo": "12.5kt", "rate": "$0.44m", "eco": 40026, "noneco": 34050, "ytd_eco": 27760, "ets": "$3,406 / $5,161", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[5.52, 59.27], [4.8, 55.5], [4.15, 51.95]]}, {"grp": "MR / Small (CPP)", "code": "TD30", "name": "Immingham → Rotterdam", "cargo": "15kt", "rate": "$0.37m", "eco": 40019, "noneco": 35949, "ytd_eco": 23692, "ets": "$1,753 / $2,396", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[-0.19, 53.63], [2.0, 52.7], [4.15, 51.95]]}, {"grp": "MR / Small (CPP)", "code": "TD31", "name": "Port Jerome → Rotterdam", "cargo": "15kt", "rate": "$0.40m", "eco": 34861, "noneco": 30022, "ytd_eco": 22592, "ets": "$3,195 / $4,616", "fuel_no_scrubber": "DMA MGO / MF 0.1% (100% ECA)", "fuel_scrubber": "DMA MGO 0.1% / скруббер (ECA)", "hub": "Rotterdam", "eca": true, "coords": [[0.55, 49.48], [2.2, 51.0], [4.15, 51.95]]}];
+const HUBS = [{"name": "Rotterdam (ARA)", "lon": 4.15, "lat": 51.95, "hsfo": "$557 (Platts $555.00)", "vlsfo": "$631 (Platts barge $565.00)", "mgo": "$1,001 (DMA $943.25 / 0.1% $763.50)"}, {"name": "Genoa / Med", "lon": 8.92, "lat": 44.41, "hsfo": "$489", "vlsfo": "$717 (FOB $571.50 / CIF $611.75)", "mgo": "$1,246 (GO 0.1% $990.75–$1,025.00)"}, {"name": "Houston (USGC)", "lon": -95.02, "lat": 29.73, "hsfo": "$531", "vlsfo": "$717 (FOB barge $619.00)", "mgo": "$1,022"}, {"name": "New York (USAC)", "lon": -74.04, "lat": 40.67, "hsfo": "$537", "vlsfo": "$784 (Dlvd barge $670.75)", "mgo": "$1,109"}, {"name": "Fujairah (AG)", "lon": 56.35, "lat": 25.12, "hsfo": "$550 (Ex-Wharf $470.00)", "vlsfo": "$774 (Platts FOB $758.92)", "mgo": "$1,307"}, {"name": "Singapore (APAC)", "lon": 103.82, "lat": 1.26, "hsfo": "$568 (Ex-Wharf $537.00)", "vlsfo": "$784 (Platts FOB $719.54)", "mgo": "$963"}];
+const CONTINENTS = [[[-165, 65], [-135, 70], [-95, 70], [-75, 62], [-55, 50], [-66, 44], [-74, 40], [-81, 25], [-83, 29], [-97, 26], [-95, 18], [-84, 10], [-78, 8], [-88, 14], [-106, 22], [-117, 32], [-125, 49], [-140, 60], [-165, 65]], [[-78, 10], [-62, 10], [-48, 0], [-35, -6], [-38, -15], [-44, -23], [-54, -35], [-68, -55], [-74, -48], [-72, -18], [-81, -5], [-78, 10]], [[-9, 37], [-9, 43], [-2, 44], [-4, 48], [2, 51], [8, 54], [10, 58], [5, 61], [18, 69], [32, 70], [50, 68], [55, 50], [40, 45], [29, 41], [24, 37], [15, 38], [10, 44], [3, 43], [-5, 36], [-9, 37]], [[-6, 50], [1.5, 51], [0, 54], [-3, 58], [-6, 57], [-5, 52], [-6, 50]], [[-17, 15], [-16, 28], [-6, 35], [10, 37], [25, 32], [33, 31], [43, 12], [51, 12], [41, -2], [40, -15], [33, -26], [20, -35], [15, -22], [10, 4], [-8, 5], [-17, 15]], [[27, 41], [40, 45], [55, 50], [60, 68], [110, 73], [170, 66], [160, 55], [140, 52], [135, 43], [128, 35], [121, 39], [122, 30], [114, 22], [108, 18], [103, 1.5], [98, 16], [88, 22], [77, 8], [68, 23], [56, 26], [48, 30], [36, 36], [27, 41]], [[130, 31], [136, 34], [141, 36], [145, 44], [140, 42], [135, 36], [130, 31]], [[114, -22], [129, -14], [142, -11], [153, -26], [150, -37], [138, -35], [115, -34], [114, -22]]];
+
+const COLORS = {
+  "VLCC": "#ef4444",
+  "Suezmax": "#f97316",
+  "Aframax": "#eab308",
+  "Panamax / DPP": "#22c55e",
+  "LR2 / LR1 (CPP)": "#38bdf8",
+  "MR / Small (CPP)": "#a78bfa"
+};
+
+let scrubber = false;
+let showEca = true;
+let selectedCode = "VLCC-TA";
+let vb = { x: 0, y: 0, w: 1100, h: 500 };
+
+function tierOf(eco) {
+  if (eco >= 300000) return { id: "1", label: "Уровень 1", bg: "#7f1d1d", fg: "#fecaca" };
+  if (eco >= 180000) return { id: "2", label: "Уровень 2", bg: "#78350f", fg: "#fde68a" };
+  if (eco >= 100000) return { id: "3", label: "Уровень 3", bg: "#0c4a6e", fg: "#bae6fd" };
+  return { id: "4", label: "Уровень 4", bg: "#334155", fg: "#e2e8f0" };
+}
+
+function proj(lon, lat) {
+  const lonMin = -135, lonMax = 165, latMin = -43, latMax = 70;
+  return [
+    (lon - lonMin) / (lonMax - lonMin) * 1100,
+    (latMax - lat) / (latMax - latMin) * 500
+  ];
+}
+
+function el(tag, attrs = {}, text = null) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+function getFiltered() {
+  const g = document.getElementById("grpFilter").value;
+  const t = document.getElementById("tierFilter").value;
+  const q = document.getElementById("searchBox").value.trim().toLowerCase();
+  return ROUTES
+    .filter(r => g === "ALL" || r.grp === g)
+    .filter(r => t === "ALL" || tierOf(r.eco).id === t)
+    .filter(r => !q || (r.code + " " + r.name + " " + r.hub + " " + r.grp).toLowerCase().includes(q))
+    .sort((a, b) => b.eco - a.eco);
+}
+
+function showRoute(r) {
+  selectedCode = r.code;
+  const t = tierOf(r.eco);
+  const fuel = scrubber ? r.fuel_scrubber : r.fuel_no_scrubber;
+  document.getElementById("detailCard").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <h2>${r.code} · ${r.name}</h2>
+      <span class="badge" style="background:${t.bg};color:${t.fg};">${t.label}</span>
+    </div>
+    <div style="color:#94a3b8;font-size:11px;">${r.grp} · Партия ${r.cargo} · Хаб: <strong style="color:#e2e8f0;">${r.hub}</strong></div>
+    <div class="kv">
+      <div><span>Спот-ставка (HRP)</span><strong>${r.rate}</strong></div>
+      <div><span>TCE ECO / Non-ECO</span><strong>$${r.eco.toLocaleString()} / $${r.noneco.toLocaleString()}</strong></div>
+      <div><span>YTD Avg ECO</span><strong>$${r.ytd_eco.toLocaleString()}/сут</strong></div>
+      <div><span>EU ETS (ECO / Non-ECO)</span><strong>${r.ets}</strong></div>
+    </div>
+    <div style="margin-top:8px;padding:7px 9px;border-radius:6px;background:#0f172a;border:1px solid #334155;">
+      <div style="font-size:10px;color:#94a3b8;">Рабочая марка топлива (${scrubber ? "со скруббером" : "без скруббера"})</div>
+      <div style="font-weight:700;color:#38bdf8;margin-top:2px;">${fuel}</div>
+    </div>
+  `;
+  render();
+}
+
+function showHub(h) {
+  document.getElementById("detailCard").innerHTML = `
+    <h2>Бункерный хаб: ${h.name}</h2>
+    <div style="color:#94a3b8;font-size:11px;">Котировки на 21 декабря 2026 года ($/т, HRP / S&amp;P Global Platts)</div>
+    <div class="kv" style="grid-template-columns:1fr;">
+      <div><span>HSFO 380 / 3.5%</span><strong>${h.hsfo}</strong></div>
+      <div><span>VLSFO 0.5%</span><strong>${h.vlsfo}</strong></div>
+      <div><span>LSMGO / MGO 0.1%</span><strong>${h.mgo}</strong></div>
+    </div>
+  `;
+}
+
+function render() {
+  const svg = document.getElementById("map");
+  svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  svg.innerHTML = "";
+
+  for (let lon = -120; lon <= 150; lon += 30) {
+    const [x] = proj(lon, 0);
+    svg.appendChild(el("line", { x1: x, y1: 0, x2: x, y2: 500, stroke: "#16243d", "stroke-width": 0.8 }));
+  }
+  for (let lat = -30; lat <= 60; lat += 30) {
+    const [, y] = proj(0, lat);
+    svg.appendChild(el("line", { x1: 0, y1: y, x2: 1100, y2: y, stroke: "#16243d", "stroke-width": 0.8 }));
+  }
+
+  if (showEca) {
+    const zones = [
+      [-100, 23, -68, 46, "NA ECA 0.10%"],
+      [-5, 48, 30, 62, "NWE / Baltic ECA"],
+      [-5.5, 31, 36.5, 44.5, "Med ECA 0.10%"]
+    ];
+    for (const [l1, b1, l2, b2, lbl] of zones) {
+      const [x1, y1] = proj(l1, b2);
+      const [x2, y2] = proj(l2, b1);
+      svg.appendChild(el("rect", {
+        x: x1, y: y1, width: x2 - x1, height: y2 - y1,
+        fill: "#14b8a6", "fill-opacity": 0.14, stroke: "#2dd4bf", "stroke-dasharray": "4,3", "stroke-width": 1
+      }));
+      svg.appendChild(el("text", { x: x1 + 4, y: y1 + 10, fill: "#5eead4", "font-size": 8 }, lbl));
+    }
+  }
+
+  for (const poly of CONTINENTS) {
+    const pts = poly.map(([lo, la]) => proj(lo, la).join(",")).join(" ");
+    svg.appendChild(el("polygon", { points: pts, fill: "#1e293b", stroke: "#475569", "stroke-width": 0.9 }));
+  }
+
+  const list = getFiltered();
+  for (const r of list) {
+    const isSel = r.code === selectedCode;
+    const pts = r.coords.map(([lo, la]) => proj(lo, la).join(",")).join(" ");
+    const baseW = r.eco >= 300000 ? 3.0 : (r.eco >= 180000 ? 2.3 : (r.eco >= 100000 ? 1.8 : 1.35));
+    const line = el("polyline", {
+      points: pts, fill: "none",
+      stroke: isSel ? "#ffffff" : COLORS[r.grp],
+      "stroke-width": isSel ? baseW + 1.8 : baseW,
+      "stroke-opacity": isSel ? 1 : 0.78,
+      "stroke-linecap": "round", "stroke-linejoin": "round",
+      style: "cursor:pointer;"
+    });
+    line.appendChild(el("title", {}, `${r.code}: ${r.name} | ${r.rate} | ECO $${r.eco.toLocaleString()}/сут`));
+    line.addEventListener("click", () => showRoute(r));
+    svg.appendChild(line);
+  }
+
+  for (const h of HUBS) {
+    const [x, y] = proj(h.lon, h.lat);
+    const c = el("circle", { cx: x, cy: y, r: 5, fill: "#f8fafc", stroke: "#0284c7", "stroke-width": 2, style: "cursor:pointer;" });
+    c.appendChild(el("title", {}, `${h.name} — VLSFO ${h.vlsfo} | MGO ${h.mgo}`));
+    c.addEventListener("click", () => showHub(h));
+    svg.appendChild(c);
+    const lbl = el("text", { x: x + 7, y: y - 5, fill: "#f8fafc", "font-size": 9, "font-weight": "700", style: "cursor:pointer;" }, h.name.split(" (")[0]);
+    lbl.addEventListener("click", () => showHub(h));
+    svg.appendChild(lbl);
+  }
+
+  const listEl = document.getElementById("routeList");
+  listEl.innerHTML = "";
+  for (const r of list) {
+    const t = tierOf(r.eco);
+    const div = document.createElement("div");
+    div.className = "item" + (r.code === selectedCode ? " selected" : "");
+    div.innerHTML = `
+      <div class="item-top">
+        <span><span class="swatch" style="background:${COLORS[r.grp]};"></span>${r.code} · ${r.name}</span>
+        <span class="badge" style="background:${t.bg};color:${t.fg};">${t.label}</span>
+      </div>
+      <div class="item-sub">${r.grp} · ${r.rate} · ECO $${r.eco.toLocaleString()}/сут</div>
+    `;
+    div.addEventListener("click", () => showRoute(r));
+    listEl.appendChild(div);
+  }
+}
+
+document.getElementById("grpFilter").addEventListener("change", render);
+document.getElementById("tierFilter").addEventListener("change", render);
+document.getElementById("searchBox").addEventListener("input", render);
+document.getElementById("scrubberBtn").addEventListener("click", (e) => {
+  scrubber = !scrubber;
+  e.target.textContent = scrubber ? "Скруббер: ДА (HSFO)" : "Скруббер: НЕТ (VLSFO)";
+  e.target.classList.toggle("active", scrubber);
+  const found = ROUTES.find(r => r.code === selectedCode);
+  if (found) showRoute(found);
+});
+document.getElementById("ecaBtn").addEventListener("click", (e) => {
+  showEca = !showEca;
+  e.target.textContent = showEca ? "Зоны ECA: ВКЛ" : "Зоны ECA: ВЫКЛ";
+  e.target.classList.toggle("active", showEca);
+  render();
+});
+document.getElementById("resetZoom").addEventListener("click", () => {
+  vb = { x: 0, y: 0, w: 1100, h: 500 };
+  render();
+});
+
+const svgEl = document.getElementById("map");
+let dragging = false, start = null;
+svgEl.addEventListener("mousedown", (e) => { dragging = true; start = { x: e.clientX, y: e.clientY, vbx: vb.x, vby: vb.y }; });
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  const rect = svgEl.getBoundingClientRect();
+  vb.x = start.vbx - (e.clientX - start.x) * (vb.w / rect.width);
+  vb.y = start.vby - (e.clientY - start.y) * (vb.h / rect.height);
+  svgEl.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+});
+window.addEventListener("mouseup", () => { dragging = false; });
+svgEl.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 1.12 : 0.89;
+  const nw = Math.min(1400, Math.max(240, vb.w * factor));
+  const nh = nw * (500 / 1100);
+  vb.x += (vb.w - nw) / 2;
+  vb.y += (vb.h - nh) / 2;
+  vb.w = nw;
+  vb.h = nh;
+  svgEl.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+}, { passive: false });
+
+showRoute(ROUTES.find(r => r.code === selectedCode));
+</script>
+</body>
+</html>

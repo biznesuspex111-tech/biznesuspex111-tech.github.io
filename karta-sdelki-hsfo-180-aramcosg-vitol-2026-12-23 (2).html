@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивная карта сделки: HSFO 180 CST 3,5%S (AramcoSG / Vitol, Platts 23.12.2026)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0b1220;
+    color: #e2e8f0;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 18px 16px 32px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .badge {
+    display: inline-block;
+    background: #0284c7;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    color: #f8fafc;
+  }
+  .sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: #111a2e;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #7dd3fc;
+  }
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 720px) {
+    .stages { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stage-btn {
+    background: #111a2e;
+    border: 1px solid #263449;
+    border-radius: 8px;
+    padding: 10px;
+    color: #cbd5e1;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .stage-btn:hover { border-color: #38bdf8; }
+  .stage-btn.active {
+    background: #0c2942;
+    border-color: #38bdf8;
+    color: #f8fafc;
+  }
+  .stage-btn .dt {
+    font-size: 11px;
+    color: #38bdf8;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .stage-btn .nm {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  svg.map {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #081526;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+  }
+  .node { cursor: pointer; }
+  .node circle { transition: r 0.15s, fill 0.15s; }
+  .ctrl {
+    margin-bottom: 12px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+    color: #cbd5e1;
+  }
+  select, input[type="range"] {
+    width: 100%;
+  }
+  select {
+    background: #0b1220;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .kpi {
+    background: #0b1220;
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .kpi .k { font-size: 11px; color: #94a3b8; }
+  .kpi .v { font-size: 16px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-top: 8px;
+  }
+  th, td {
+    border-bottom: 1px solid #1e293b;
+    padding: 6px 6px;
+    text-align: left;
+  }
+  th { color: #94a3b8; font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .fsu-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .pill {
+    background: #0b1220;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    color: #e2e8f0;
+  }
+  .pill.excl {
+    border-color: #7f1d1d;
+    color: #fca5a5;
+    text-decoration: line-through;
+  }
+  .foot {
+    margin-top: 14px;
+    font-size: 11.5px;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="badge">Автономная HTML-карта (без внешних скриптов)</div>
+      <h1>Сделка AramcoSG / Vitol: HSFO 180 CST 3,5 % S — 20 000 т (FOB FSU)</h1>
+      <p class="sub">Platts Asia-Pacific/Arab Gulf Marketscan, Vol. 45 / Issue 246 от 23 декабря 2026 г. (стр. 1, 2, 16–17, 23)</p>
+    </div>
+  </header>
+
+  <div class="stages" id="stageButtons">
+    <button class="stage-btn active" data-stage="0">
+      <div class="dt">23.12.2026 · 16:29:06 SGT</div>
+      <div class="nm">1. Заключение сделки (MOC)</div>
+    </button>
+    <button class="stage-btn" data-stage="1">
+      <div class="dt">17–21.01.2027 · Laycan</div>
+      <div class="nm">2. Погрузка FOB FSU</div>
+    </button>
+    <button class="stage-btn" data-stage="2">
+      <div class="dt">Вокруг даты B/L</div>
+      <div class="nm">3. Фиксация цены (MOPS)</div>
+    </button>
+    <button class="stage-btn" data-stage="3">
+      <div class="dt">16–20.02.2027 (оценка)</div>
+      <div class="nm">4. Оплата (B/L + 30 дн.)</div>
+    </button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Интерактивная схема Сингапурского пролива и точек сделки</h2>
+      <svg class="map" viewBox="0 0 640 330" aria-label="Карта Сингапурского пролива">
+        <!-- Вода и береговая линия (схематично, автономно) -->
+        <rect x="0" y="0" width="640" height="330" fill="#08182b"/>
+        <path d="M0,18 L150,24 L235,78 L315,72 L420,40 L640,32 L640,0 L0,0 Z" fill="#172538" stroke="#29405e"/>
+        <path d="M195,92 C230,72 340,70 398,96 C370,126 260,136 195,114 Z" fill="#1f334d" stroke="#3b597d"/>
+        <path d="M0,210 C120,205 210,235 310,248 C430,262 540,245 640,232 L640,330 L0,330 Z" fill="#172538" stroke="#29405e"/>
+
+        <text x="58" y="20" fill="#64748b" font-size="11">Малайзия (Джохор / Танджунг-Пелепас / Кукуп)</text>
+        <text x="266" y="106" fill="#cbd5e1" font-size="12" font-weight="bold">Сингапур</text>
+        <text x="230" y="295" fill="#64748b" font-size="11">Индонезия (о-ва Риау / Батам)</text>
+        <text x="415" y="182" fill="#1d4ed8" font-size="12" opacity="0.65">Сингапурский пролив</text>
+
+        <!-- Линии маршрута -->
+        <path id="routeLine1" d="M135,148 C185,152 245,158 310,152" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 5"/>
+        <path id="routeLine2" d="M310,152 C385,145 455,140 535,146" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="4 4"/>
+
+        <!-- Узел 0: Окно MOC -->
+        <g class="node" data-stage="0">
+          <circle cx="310" cy="102" r="10" fill="#0284c7" stroke="#e0f2fe" stroke-width="2"/>
+          <text x="326" y="106" fill="#f8fafc" font-size="11" font-weight="600">MOC Сингапур (16:29 SGT)</text>
+        </g>
+
+        <!-- Узел 1: Одобренные FSU -->
+        <g class="node" data-stage="1">
+          <circle cx="135" cy="148" r="11" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+          <text x="28" y="176" fill="#e0f2fe" font-size="11" font-weight="600">FSU погрузки (6 номинир.)</text>
+        </g>
+
+        <!-- Узел 2: Ценообразование -->
+        <g class="node" data-stage="2">
+          <circle cx="310" cy="152" r="10" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+          <text x="242" y="180" fill="#bae6fd" font-size="11" font-weight="600">Переход рисков FOB / B/L</text>
+        </g>
+
+        <!-- Узел 3: Расчёт и приёмка -->
+        <g class="node" data-stage="3">
+          <circle cx="535" cy="146" r="10" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/>
+          <text x="448" y="128" fill="#fde68a" font-size="11" font-weight="600">Банковский расчёт (B/L+30)</text>
+        </g>
+      </svg>
+
+      <div id="stageDetail" style="margin-top:12px; font-size:13.2px;"></div>
+
+      <div class="fsu-list">
+        <span class="pill">SA Europe</span>
+        <span class="pill">SA Jewel</span>
+        <span class="pill">Grace Star</span>
+        <span class="pill">Aquarius Star</span>
+        <span class="pill">ITG Amoy</span>
+        <span class="pill">SA Oceania</span>
+        <span class="pill excl" title="Исключены из MOC 23.12.2026">SA Crystal</span>
+        <span class="pill excl" title="Исключены из MOC 23.12.2026">SA Horizon</span>
+        <span class="pill excl" title="Исключены из MOC 23.12.2026">Southern Emperor</span>
+        <span class="pill excl" title="Исключены из MOC 23.12.2026">Rising Sun 1</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Калькулятор партии и влияния спецификации</h2>
+
+      <div class="ctrl">
+        <label for="gradeSelect"><span>Сорт / спецификация (FOB Singapore, 23.12.2026)</span></label>
+        <select id="gradeSelect">
+          <option value="529.92" data-code="PUADV00">HSFO 180 CST 3,5 % S — $529,92/т (база сделки)</option>
+          <option value="529.02" data-code="PPXDK00">HSFO 380 CST 3,5 % S — $529,02/т (вязкость выше)</option>
+          <option value="541.84" data-code="PUAXS00">FO 180 CST 2,0 % S — $541,84/т (сера ниже)</option>
+          <option value="728.19" data-code="AMFSA00">Marine Fuel 0,5 % S (VLSFO) — $728,19/т</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label for="volRange"><span>Объём партии (допуск ±5 % от 20 000 т)</span><strong id="volOut">20 000 т</strong></label>
+        <input id="volRange" type="range" min="19000" max="21000" step="100" value="20000">
+      </div>
+
+      <div class="ctrl">
+        <label for="premRange"><span>Премия / дисконт к MOPS ($/т)</span><strong id="premOut">$0,00/т</strong></label>
+        <input id="premRange" type="range" min="-10" max="15" step="0.5" value="0">
+      </div>
+
+      <div class="ctrl">
+        <label for="demRange"><span>Простой грязного танкера (AALQA00: $105 000/сут)</span><strong id="demOut">0 ч</strong></label>
+        <input id="demRange" type="range" min="0" max="72" step="6" value="0">
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="k">Цена с премией (<span id="codeOut">PUADV00</span>)</div>
+          <div class="v" id="unitOut">$529,92/т</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Стоимость груза</div>
+          <div class="v" id="cargoOut">$10 598 400</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Демередж</div>
+          <div class="v" id="demCostOut">$0</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Итого к оплате</div>
+          <div class="v" id="totalOut">$10 598 400</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Показатель выпуска</th><th>Код</th><th class="num">Mid</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>HSFO 180 CST 3,5 % S</td><td>PUADV00</td><td class="num">$529,92/т</td></tr>
+          <tr><td>MOPS strip 180 CST</td><td>AAPJX00</td><td class="num">$532,59/т</td></tr>
+          <tr><td>Кэш-дифференциал 180 CST</td><td>AAGZF00</td><td class="num">&minus;$2,67/т</td></tr>
+          <tr><td>Демередж (грязное судно)</td><td>AALQA00</td><td class="num">$105 000/сут</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="foot">Файл полностью автономен и открывается без интернета в любом браузере. Дата оплаты (B/L + 30 календарных дней) приведена как стандартная рыночная норма, поскольку индивидуальные платёжные условия в бюллетене Platts не раскрываются.</p>
+</div>
+
+<script>
+const stageInfo = [
+  "<strong>23 декабря 2026 (16:29:06 SGT / 08:29:06 GMT):</strong> В окне Platts MOC покупатель <b>AramcoSG</b> купил у продавца <b>Vitol</b> 20 000 т мазута <b>HSFO 180 CST 3,5 % S</b> по цене <b>MOPS +$0,00/т</b> (условия INCO, базис FOB FSU). Оформляются Deal Recap, номинация танкера и аккредитив / кредитный лимит.",
+  "<strong>17–21 января 2027 (Laycan):</strong> Погрузка с одного из шести указанных в заявке одобренных FSU (<em>SA Europe, SA Jewel, Grace Star, Aquarius Star, ITG Amoy, SA Oceania</em>). После исключения 4 судов (перечёркнуты ниже) в MOC осталось 10 одобренных FSU. Выпускаются B/L, Certificate of Quantity, Certificate of Quality и Certificate of Origin.",
+  "<strong>Окно фиксации цены:</strong> Плавающая база <b>MOPS HSFO 180 CST + $0,00/т</b> рассчитывается как среднее публикаций Platts вокруг даты коносамента B/L (типовое правило — 5 котировочных дней вокруг B/L внутри окна 17–21 января).",
+  "<strong>Оплата (ориентир 16–20 февраля 2027):</strong> По стандартной практике сделок FOB Straits / FOB FSU расчёт проходит через 30 календарных дней после даты B/L против оригиналов документов или гарантийного письма (LOI)."
+];
+
+const detailEl = document.getElementById("stageDetail");
+const btns = document.querySelectorAll(".stage-btn");
+const nodes = document.querySelectorAll(".node");
+
+function setStage(idx) {
+  btns.forEach((b, i) => b.classList.toggle("active", i === idx));
+  nodes.forEach((n, i) => {
+    const c = n.querySelector("circle");
+    c.setAttribute("r", i === idx ? "13" : "10");
+  });
+  detailEl.innerHTML = stageInfo[idx];
+}
+
+btns.forEach(b => b.addEventListener("click", () => setStage(Number(b.dataset.stage))));
+nodes.forEach(n => n.addEventListener("click", () => setStage(Number(n.dataset.stage))));
+setStage(0);
+
+const fmtMoney = n => "$" + Math.round(n).toLocaleString("ru-RU");
+const fmtUnit = n => "$" + n.toFixed(2).replace(".", ",") + "/т";
+
+const gradeSelect = document.getElementById("gradeSelect");
+const volRange = document.getElementById("volRange");
+const premRange = document.getElementById("premRange");
+const demRange = document.getElementById("demRange");
+
+function recalc() {
+  const opt = gradeSelect.options[gradeSelect.selectedIndex];
+  const base = parseFloat(opt.value);
+  const code = opt.dataset.code;
+  const vol = Number(volRange.value);
+  const prem = Number(premRange.value);
+  const demH = Number(demRange.value);
+
+  const unit = base + prem;
+  const cargo = unit * vol;
+  const demCost = (demH / 24) * 105000;
+  const total = cargo + demCost;
+
+  document.getElementById("volOut").textContent = vol.toLocaleString("ru-RU") + " т";
+  document.getElementById("premOut").textContent = (prem >= 0 ? "+" : "−") + fmtUnit(Math.abs(prem));
+  document.getElementById("demOut").textContent = demH + " ч";
+  document.getElementById("codeOut").textContent = code;
+  document.getElementById("unitOut").textContent = fmtUnit(unit);
+  document.getElementById("cargoOut").textContent = fmtMoney(cargo);
+  document.getElementById("demCostOut").textContent = fmtMoney(demCost);
+  document.getElementById("totalOut").textContent = fmtMoney(total);
+}
+
+[gradeSelect, volRange, premRange, demRange].forEach(el => el.addEventListener("input", recalc));
+recalc();
+</script>
+</body>
+</html>

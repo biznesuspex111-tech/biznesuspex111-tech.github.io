@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивная технологическая схема НПЗ</title>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --ink: #1e242b;
+    --muted: #5a6573;
+    --line: #d6dde6;
+    --red: #9e1c26;
+    --red-dark: #7a141c;
+    --dark: #232629;
+    --green: #169a62;
+    --pipe: #68737e;
+    --pipe-active: #c82333;
+    --col-bg: #cfd8e3;
+    --tray-blue: #2f80b7;
+    --tray-teal: #1d9a78;
+    --tray-orange: #e67e22;
+    --tray-slate: #4f6478;
+    --tray-dark: #2f3437;
+    --shadow: 0 2px 8px rgba(20, 30, 45, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  header .sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button.preset {
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--ink);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button.preset:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  button.preset.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .controls {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px 18px;
+  }
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .ctrl label span.val {
+    color: var(--red);
+    font-variant-numeric: tabular-nums;
+  }
+  .ctrl input[type="range"] {
+    width: 100%;
+    accent-color: var(--red);
+    cursor: pointer;
+  }
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 14px;
+    padding: 14px 20px 24px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .main {
+      grid-template-columns: 1fr;
+    }
+  }
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 10px;
+    overflow-x: auto;
+  }
+  svg#map {
+    width: 100%;
+    min-width: 980px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .node {
+    cursor: pointer;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+  }
+  .node:hover {
+    filter: brightness(1.08);
+  }
+  .node.selected rect,
+  .node.selected ellipse {
+    stroke: #f59e0b;
+    stroke-width: 3px;
+  }
+  .node.off {
+    opacity: 0.35;
+  }
+  .node-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    fill: #ffffff;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+  .node-label.dark-text {
+    fill: #1e242b;
+  }
+  .node-val {
+    font-size: 10.5px;
+    font-weight: 700;
+    fill: #ffe082;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+  .node-val.dark-text {
+    fill: #9e1c26;
+  }
+  .caption {
+    font-size: 10.5px;
+    fill: #3d4854;
+    font-weight: 600;
+  }
+  .pipe {
+    fill: none;
+    stroke: var(--pipe);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+  .pipe.flow {
+    stroke-dasharray: 6 5;
+    animation: dash 1.2s linear infinite;
+  }
+  .pipe.highlight {
+    stroke: var(--pipe-active);
+    stroke-width: 3;
+  }
+  .pipe.dim {
+    opacity: 0.22;
+  }
+  @keyframes dash {
+    to { stroke-dashoffset: -22; }
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 14px;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+  }
+  .card p {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: #eef2f6;
+    color: #334155;
+  }
+  .toggle-btn {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--red);
+    background: #fff5f5;
+    color: var(--red);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .toggle-btn.stopped {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  table.basket {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.basket td {
+    padding: 5px 0;
+    border-bottom: 1px solid #edf1f5;
+  }
+  table.basket td:last-child {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  table.basket tr:last-child td {
+    border-bottom: none;
+  }
+  .bar-wrap {
+    width: 100%;
+    height: 6px;
+    background: #edf1f5;
+    border-radius: 999px;
+    margin-top: 3px;
+    overflow: hidden;
+  }
+  .bar {
+    height: 100%;
+    background: var(--red);
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+  .meta-box {
+    background: #f8fafc;
+    border-left: 3px solid var(--red);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #334155;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Технологическая схема процесса нефтепереработки</h1>
+    <div class="sub">Нажмите на любой узел на схеме, чтобы увидеть потоки, баланс и остановить/запустить установку</div>
+  </div>
+  <div class="presets">
+    <button class="preset active" data-preset="base">Базовый режим</button>
+    <button class="preset" data-preset="diesel">Максимум дизеля</button>
+    <button class="preset" data-preset="heavy">Тяжёлая сернистая нефть</button>
+    <button class="preset" data-preset="bitumen">Сезон битума и кокса</button>
+  </div>
+</header>
+
+<section class="controls">
+  <div class="ctrl">
+    <label>Подача сырой нефти <span class="val" id="v-feed">100.0 тыс. т/мес</span></label>
+    <input type="range" id="s-feed" min="40" max="200" step="5" value="100">
+  </div>
+  <div class="ctrl">
+    <label>Плотность сырья (API) <span class="val" id="v-api">32° API</span></label>
+    <input type="range" id="s-api" min="20" max="44" step="1" value="32">
+  </div>
+  <div class="ctrl">
+    <label>Доля остатка в вакуумный блок <span class="val" id="v-vac">78%</span></label>
+    <input type="range" id="s-vac" min="0" max="95" step="1" value="78">
+  </div>
+  <div class="ctrl">
+    <label>Доля гудрона на коксование (остальное — битум) <span class="val" id="v-coke">62%</span></label>
+    <input type="range" id="s-coke" min="0" max="100" step="1" value="62">
+  </div>
+</section>
+
+<main class="main">
+  <div class="canvas-card">
+    <svg id="map" viewBox="0 0 1180 730" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#68737e"/>
+        </marker>
+        <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#c82333"/>
+        </marker>
+      </defs>
+
+      <!-- Потоки (линии со стрелками) -->
+      <g id="pipes">
+        <!-- Сырая нефть -> Обессоливающая -> Печь -> Атмосферная колонна -->
+        <path class="pipe flow" data-from="crude" data-to="desalter" d="M 90 164 L 90 198" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="desalter" data-to="furnace" d="M 90 274 L 90 318" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="furnace" data-to="atm_col" d="M 164 352 L 242 352" marker-end="url(#arr)"/>
+
+        <!-- Верх колонны -> Рефлексная ёмкость -> Переработка газа + reflux -->
+        <path class="pipe flow" data-from="atm_col" data-to="reflux" d="M 284 100 L 284 54 L 368 54" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="reflux" data-to="atm_col" d="M 368 74 L 312 74 L 312 100" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="reflux" data-to="gas_proc" d="M 508 58 L 570 58" marker-end="url(#arr)"/>
+
+        <!-- Погоны атмосферной колонны -->
+        <path class="pipe flow" data-from="atm_col" data-to="ht_lnaphtha" d="M 326 128 L 538 128" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="ht_lnaphtha" data-to="isom" d="M 678 128 L 728 128" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="isom" data-to="blend_comp" d="M 868 128 L 916 128" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="blend_comp" data-to="gas_blend" d="M 1054 128 L 1084 128" marker-end="url(#arr)"/>
+
+        <path class="pipe flow" data-from="atm_col" data-to="ht_hnaphtha" d="M 326 196 L 538 196" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="ht_hnaphtha" data-to="reforming" d="M 678 196 L 728 196" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="reforming" data-to="reformate" d="M 868 196 L 916 196" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="reformate" data-to="gas_blend" d="M 1054 196 L 1084 196" marker-end="url(#arr)"/>
+
+        <path class="pipe flow" data-from="atm_col" data-to="merox" d="M 326 264 L 538 264" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="merox" data-to="kerosene_out" d="M 678 264 L 728 264" marker-end="url(#arr)"/>
+
+        <path class="pipe flow" data-from="atm_col" data-to="ht_diesel" d="M 326 332 L 538 332" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="ht_diesel" data-to="diesel_out" d="M 678 332 L 728 332" marker-end="url(#arr)"/>
+
+        <path class="pipe flow" data-from="atm_col" data-to="fcc" d="M 326 392 L 538 392" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="fcc" data-to="mazut_out" d="M 678 392 L 728 392" marker-end="url(#arr)"/>
+
+        <!-- Остаток первичной переработки -> Мазут и Вакуумная колонна -->
+        <path class="pipe flow" data-from="atm_col" data-to="mazut_atm" d="M 284 426 L 284 452 L 326 452" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="atm_col" data-to="vac_col" d="M 284 426 L 284 556 L 348 556" marker-end="url(#arr)"/>
+
+        <!-- Погоны вакуумной колонны -->
+        <path class="pipe flow" data-from="vac_col" data-to="fcc" d="M 426 492 L 608 492 L 608 424" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="vac_col" data-to="hydrocracker" d="M 426 558 L 728 558" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="hydrocracker" data-to="hc_gasoil" d="M 868 544 L 896 544 L 896 496 L 920 496" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="hydrocracker" data-to="diesel_hc" d="M 868 574 L 896 574 L 896 616 L 920 616" marker-end="url(#arr)"/>
+
+        <!-- Остаток вакуумной переработки -> Коксование и Битум -->
+        <path class="pipe flow" data-from="vac_col" data-to="coker" d="M 387 632 L 387 654 L 510 654" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="vac_col" data-to="bitumen_unit" d="M 387 632 L 387 704 L 510 704" marker-end="url(#arr)"/>
+
+        <!-- Выходы коксования и битума + возврат нафты -->
+        <path class="pipe flow" data-from="coker" data-to="ht_lnaphtha" d="M 565 628 L 565 596 L 518 596 L 518 140 L 538 140" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="coker" data-to="diesel_hc" d="M 650 644 L 700 644 L 700 616 L 920 616" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="coker" data-to="coke_out" d="M 650 662 L 846 662" marker-end="url(#arr)"/>
+        <path class="pipe flow" data-from="bitumen_unit" data-to="bitumen_out" d="M 650 704 L 846 704" marker-end="url(#arr)"/>
+      </g>
+
+      <!-- Подписи потоков -->
+      <text x="334" y="88" class="caption">reflux</text>
+      <text x="415" y="120" class="caption" text-anchor="middle">лёгкая нафта</text>
+      <text x="415" y="188" class="caption" text-anchor="middle">тяжёлая нафта</text>
+      <text x="415" y="256" class="caption" text-anchor="middle">керосин</text>
+      <text x="415" y="324" class="caption" text-anchor="middle">дизельное топливо</text>
+      <text x="415" y="384" class="caption" text-anchor="middle">газойль</text>
+      <text x="206" y="458" class="caption" text-anchor="middle">остаток первичной</text>
+      <text x="206" y="472" class="caption" text-anchor="middle">переработки</text>
+      <text x="515" y="472" class="caption" text-anchor="middle">лёгкий вакуумный</text>
+      <text x="515" y="485" class="caption" text-anchor="middle">газойль</text>
+      <text x="580" y="538" class="caption" text-anchor="middle">тяжёлый вакуумный</text>
+      <text x="580" y="551" class="caption" text-anchor="middle">газойль</text>
+      <text x="646" y="592" class="caption" text-anchor="middle">нафта</text>
+      <text x="315" y="666" class="caption" text-anchor="middle">остаток вакуумной</text>
+      <text x="315" y="680" class="caption" text-anchor="middle">дистилляции</text>
+
+      <!-- Колонна атмосферной дистилляции -->
+      <g class="node" data-id="atm_col">
+        <rect x="242" y="100" width="84" height="326" rx="34" fill="#cfd8e3" stroke="#9aa8b8" stroke-width="2"/>
+        <rect x="244" y="126" width="80" height="44" fill="#2f80b7"/>
+        <rect x="244" y="176" width="80" height="48" fill="#1d9a78"/>
+        <rect x="244" y="232" width="80" height="44" fill="#4f6478"/>
+        <rect x="244" y="284" width="80" height="48" fill="#e67e22"/>
+        <rect x="244" y="340" width="80" height="58" fill="#2f3437"/>
+        <text x="190" y="128" class="caption" text-anchor="middle">тарелки</text>
+        <text x="190" y="141" class="caption" text-anchor="middle">ректификаци-</text>
+        <text x="190" y="154" class="caption" text-anchor="middle">онной колонны</text>
+        <text x="190" y="390" class="caption" text-anchor="middle">установка</text>
+        <text x="190" y="403" class="caption" text-anchor="middle">атмосферной</text>
+        <text x="190" y="416" class="caption" text-anchor="middle">дистилляции</text>
+      </g>
+
+      <!-- Колонна вакуумной дистилляции -->
+      <g class="node" data-id="vac_col">
+        <rect x="348" y="468" width="78" height="164" rx="32" fill="#cfd8e3" stroke="#9aa8b8" stroke-width="2"/>
+        <rect x="350" y="510" width="74" height="44" fill="#1d9a78"/>
+        <rect x="350" y="558" width="74" height="48" fill="#2f3437"/>
+        <text x="292" y="576" class="caption" text-anchor="middle">установка</text>
+        <text x="292" y="589" class="caption" text-anchor="middle">вакуумной</text>
+        <text x="292" y="602" class="caption" text-anchor="middle">дистилляции</text>
+      </g>
+
+      <!-- Узлы -->
+      <g class="node" data-id="crude">
+        <rect x="20" y="104" width="140" height="60" rx="28" fill="#eef1f4" stroke="#b6c0cb" stroke-width="1.5"/>
+        <text x="90" y="128" class="node-label dark-text">сырая нефть</text>
+        <text x="90" y="146" class="node-val dark-text" id="val-crude">100.0</text>
+      </g>
+
+      <g class="node" data-id="desalter">
+        <rect x="16" y="198" width="148" height="76" rx="8" fill="#9e1c26"/>
+        <text x="90" y="222" class="node-label">обессоливающая</text>
+        <text x="90" y="238" class="node-label">установка</text>
+        <text x="90" y="258" class="node-val" id="val-desalter">100.0</text>
+      </g>
+
+      <g class="node" data-id="furnace">
+        <rect x="16" y="318" width="148" height="66" rx="8" fill="#9e1c26"/>
+        <text x="90" y="344" class="node-label">Печь</text>
+        <text x="90" y="364" class="node-val" id="val-furnace">100.0</text>
+      </g>
+
+      <g class="node" data-id="reflux">
+        <rect x="368" y="32" width="140" height="52" rx="8" fill="#9e1c26"/>
+        <text x="438" y="52" class="node-label">рефлексная ёмкость</text>
+        <text x="438" y="70" class="node-val" id="val-reflux">0.0</text>
+      </g>
+
+      <g class="node" data-id="gas_proc">
+        <rect x="570" y="36" width="248" height="44" rx="22" fill="#169a62"/>
+        <text x="694" y="52" class="node-label">переработка газа (СУГ и бутан)</text>
+        <text x="694" y="68" class="node-val" id="val-gas_proc">0.0</text>
+      </g>
+
+      <!-- Ветка лёгкой нафты -->
+      <g class="node" data-id="ht_lnaphtha">
+        <rect x="538" y="104" width="140" height="48" rx="8" fill="#9e1c26"/>
+        <text x="608" y="122" class="node-label">гидроочистка</text>
+        <text x="608" y="138" class="node-val" id="val-ht_lnaphtha">0.0</text>
+      </g>
+      <g class="node" data-id="isom">
+        <rect x="728" y="104" width="140" height="48" rx="8" fill="#9e1c26"/>
+        <text x="798" y="122" class="node-label">изомеризация</text>
+        <text x="798" y="138" class="node-val" id="val-isom">0.0</text>
+      </g>
+      <g class="node" data-id="blend_comp">
+        <rect x="916" y="104" width="138" height="48" rx="22" fill="#eef1f4" stroke="#b6c0cb" stroke-width="1.5"/>
+        <text x="985" y="121" class="node-label dark-text">компоненты смешения</text>
+        <text x="985" y="138" class="node-val dark-text" id="val-blend_comp">0.0</text>
+      </g>
+
+      <!-- Ветка тяжёлой нафты -->
+      <g class="node" data-id="ht_hnaphtha">
+        <rect x="538" y="172" width="140" height="48" rx="8" fill="#9e1c26"/>
+        <text x="608" y="190" class="node-label">гидроочистка</text>
+        <text x="608" y="206" class="node-val" id="val-ht_hnaphtha">0.0</text>
+      </g>
+      <g class="node" data-id="reforming">
+        <rect x="728" y="172" width="140" height="48" rx="8" fill="#9e1c26"/>
+        <text x="798" y="189" class="node-label">каталитический риформинг</text>
+        <text x="798" y="206" class="node-val" id="val-reforming">0.0</text>
+      </g>
+      <g class="node" data-id="reformate">
+        <rect x="916" y="172" width="138" height="48" rx="22" fill="#eef1f4" stroke="#b6c0cb" stroke-width="1.5"/>
+        <text x="985" y="189" class="node-label dark-text">продукты риформинга</text>
+        <text x="985" y="206" class="node-val dark-text" id="val-reformate">0.0</text>
+      </g>
+
+      <!-- Коллектор смешения бензинов -->
+      <g class="node" data-id="gas_blend">
+        <rect x="1084" y="92" width="74" height="580" rx="34" fill="#686d73"/>
+        <text x="1121" y="346" class="node-label">установка</text>
+        <text x="1121" y="362" class="node-label">смешения</text>
+        <text x="1121" y="378" class="node-label">бензинов</text>
+        <text x="1121" y="400" class="node-val" id="val-gas_blend">0.0</text>
+      </g>
+
+      <!-- Керосин -->
+      <g class="node" data-id="merox">
+        <rect x="538" y="240" width="140" height="48" rx="8" fill="#9e1c26"/>
+        <text x="608" y="258" class="node-label">мерокс</text>
+        <text x="608" y="274" class="node-val" id="val-merox">0.0</text>
+      </g>
+      <g class="node" data-id="kerosene_out">
+        <rect x="728" y="240" width="140" height="48" rx="24" fill="#232629"/>
+        <text x="798" y="258" class="node-label">керосин</text>
+        <text x="798" y="274" class="node-val" id="val-kerosene_out">0.0</text>
+      </g>
+
+      <!-- Дизель -->
+      <g class="node" data-id="ht_diesel">
+        <rect x="538" y="308" width="140" height="48" rx="8" fill="#9e1c26"/>
+        <text x="608" y="326" class="node-label">гидроочистка</text>
+        <text x="608" y="342" class="node-val" id="val-ht_diesel">0.0</text>
+      </g>
+      <g class="node" data-id="diesel_out">
+        <rect x="728" y="308" width="140" height="48" rx="24" fill="#232629"/>
+        <text x="798" y="326" class="node-label">дизель</text>
+        <text x="798" y="342" class="node-val" id="val-diesel_out">0.0</text>
+      </g>
+
+      <!-- Каталитический крекинг и мазут -->
+      <g class="node" data-id="fcc">
+        <rect x="538" y="368" width="140" height="56" rx="8" fill="#9e1c26"/>
+        <text x="608" y="388" class="node-label">каталитический</text>
+        <text x="608" y="402" class="node-label">крекинг</text>
+        <text x="608" y="416" class="node-val" id="val-fcc">0.0</text>
+      </g>
+      <g class="node" data-id="mazut_out">
+        <rect x="728" y="370" width="140" height="46" rx="23" fill="#232629"/>
+        <text x="798" y="387" class="node-label">мазут</text>
+        <text x="798" y="403" class="node-val" id="val-mazut_out">0.0</text>
+      </g>
+      <g class="node" data-id="mazut_atm">
+        <rect x="326" y="432" width="132" height="38" rx="19" fill="#232629"/>
+        <text x="392" y="446" class="node-label">мазут</text>
+        <text x="392" y="460" class="node-val" id="val-mazut_atm">0.0</text>
+      </g>
+
+      <!-- Гидрокрекинг -->
+      <g class="node" data-id="hydrocracker">
+        <rect x="728" y="532" width="140" height="52" rx="8" fill="#9e1c26"/>
+        <text x="798" y="552" class="node-label">гидрокрекинг</text>
+        <text x="798" y="569" class="node-val" id="val-hydrocracker">0.0</text>
+      </g>
+      <g class="node" data-id="hc_gasoil">
+        <rect x="920" y="472" width="144" height="50" rx="24" fill="#eef1f4" stroke="#b6c0cb" stroke-width="1.5"/>
+        <text x="992" y="489" class="node-label dark-text">газойль</text>
+        <text x="992" y="502" class="node-label dark-text">гидрокрекинга</text>
+        <text x="992" y="515" class="node-val dark-text" id="val-hc_gasoil">0.0</text>
+      </g>
+      <g class="node" data-id="diesel_hc">
+        <rect x="920" y="592" width="144" height="46" rx="23" fill="#232629"/>
+        <text x="992" y="609" class="node-label">дизель</text>
+        <text x="992" y="625" class="node-val" id="val-diesel_hc">0.0</text>
+      </g>
+
+      <!-- Коксование и битум -->
+      <g class="node" data-id="coker">
+        <rect x="510" y="628" width="140" height="50" rx="8" fill="#9e1c26"/>
+        <text x="580" y="646" class="node-label">установка коксования</text>
+        <text x="580" y="664" class="node-val" id="val-coker">0.0</text>
+      </g>
+      <g class="node" data-id="bitumen_unit">
+        <rect x="510" y="684" width="140" height="42" rx="8" fill="#9e1c26"/>
+        <text x="580" y="700" class="node-label">производство битума</text>
+        <text x="580" y="715" class="node-val" id="val-bitumen_unit">0.0</text>
+      </g>
+      <g class="node" data-id="coke_out">
+        <rect x="846" y="644" width="144" height="36" rx="18" fill="#232629"/>
+        <text x="918" y="657" class="node-label">нефтяной кокс</text>
+        <text x="918" y="671" class="node-val" id="val-coke_out">0.0</text>
+      </g>
+      <g class="node" data-id="bitumen_out">
+        <rect x="846" y="686" width="144" height="36" rx="18" fill="#232629"/>
+        <text x="918" y="699" class="node-label">битум</text>
+        <text x="918" y="713" class="node-val" id="val-bitumen_out">0.0</text>
+      </g>
+    </svg>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <div class="badge" id="info-type">Выбранный узел</div>
+      <h2 id="info-title">Установка атмосферной дистилляции</h2>
+      <p id="info-desc">Разделяет нагретую нефть по температурам кипения на газ, лёгкую и тяжёлую нафту, керосин, дизельную фракцию, газойль и атмосферный остаток.</p>
+      <p><strong>Поток через узел:</strong> <span id="info-flow">100.0</span> тыс. т/мес</p>
+      <button class="toggle-btn" id="btn-toggle" style="display:none;">Остановить установку</button>
+    </div>
+
+    <div class="card">
+      <h2>Корзина выходов (тыс. т/мес)</h2>
+      <table class="basket" id="basket-table"></table>
+    </div>
+
+    <div class="card">
+      <h2>Метакогнитивная проверка</h2>
+      <div class="meta-box" id="meta-note">
+        Проверьте допущение: если отключить гидрокрекинг или коксование кликом по узлу, остаток сразу уйдёт в мазут — так же, как при внеплановом ремонте на реальном НПЗ.
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const NODE_INFO = {
+  crude: { title: "Сырая нефть", type: "Сырьё", desc: "Исходная нефть, поступающая на завод. Плотность (API) определяет соотношение лёгких фракций и тяжёлого остатка.", toggle: false },
+  desalter: { title: "Обессоливающая установка", type: "Подготовка", desc: "Удаляет воду, соли и механические примеси перед нагревом в печи, снижая коррозию и закоксовывание.", toggle: false },
+  furnace: { title: "Печь", type: "Нагрев", desc: "Нагревает обессоленную нефть перед подачей в атмосферную колонну.", toggle: false },
+  atm_col: { title: "Установка атмосферной дистилляции", type: "Первичная переработка", desc: "Ректификационная колонна с тарелками, делящая нефть на погоны по температурам кипения.", toggle: false },
+  reflux: { title: "Рефлексная ёмкость", type: "Верхний узел", desc: "Конденсирует верхние пары, возвращает часть жидкости (reflux) на орошение колонны и отводит газ.", toggle: false },
+  gas_proc: { title: "Переработка газа (СУГ и бутан)", type: "Товарный блок", desc: "Разделяет жирный газ на сжиженные углеводородные газы (СУГ) и бутановую фракцию.", toggle: false },
+  ht_lnaphtha: { title: "Гидроочистка лёгкой нафты", type: "Очистка", desc: "Удаляет серу и азот перед изомеризацией. Принимает также возвратный поток нафты с коксования.", toggle: false },
+  isom: { title: "Изомеризация", type: "Вторичный процесс", desc: "Повышает октановое число лёгкой нафты без роста содержания ароматики.", toggle: true },
+  blend_comp: { title: "Компоненты смешения", type: "Полупродукт", desc: "Изомеризат, направляемый в установку смешения бензинов.", toggle: false },
+  ht_hnaphtha: { title: "Гидроочистка тяжёлой нафты", type: "Очистка", desc: "Глубоко очищает тяжёлую нафту для защиты катализатора риформинга.", toggle: false },
+  reforming: { title: "Каталитический риформинг", type: "Вторичный процесс", desc: "Превращает тяжёлую нафту в высокооктановый риформат.", toggle: true },
+  reformate: { title: "Продукты риформинга", type: "Полупродукт", desc: "Высокооктановый компонент, поступающий в смешение бензинов.", toggle: false },
+  gas_blend: { title: "Установка смешения бензинов", type: "Компаундирование", desc: "Смешивает компоненты изомеризации и продукты риформинга в товарный бензин.", toggle: false },
+  merox: { title: "Мерокс", type: "Очистка", desc: "Демеркаптанизация керосиновой фракции для получения товарного керосина.", toggle: true },
+  kerosene_out: { title: "Керосин", type: "Товарный продукт", desc: "Очищенная керосиновая фракция.", toggle: false },
+  ht_diesel: { title: "Гидроочистка дизельного топлива", type: "Очистка", desc: "Удаляет сернистые соединения из прямогонной дизельной фракции.", toggle: true },
+  diesel_out: { title: "Дизель (прямогонный)", type: "Товарный продукт", desc: "Гидроочищенное дизельное топливо атмосферного блока.", toggle: false },
+  fcc: { title: "Каталитический крекинг", type: "Углубление", desc: "Перерабатывает атмосферный газойль и лёгкий вакуумный газойль. При остановке поток переходит в мазут.", toggle: true },
+  mazut_out: { title: "Мазут (после крекинга)", type: "Тяжёлый продукт", desc: "Остаточный поток ветки каталитического крекинга, отмеченный на схеме.", toggle: false },
+  mazut_atm: { title: "Мазут (прямой вывод)", type: "Тяжёлый продукт", desc: "Часть остатка первичной переработки, не направленная на вакуумную колонну.", toggle: false },
+  vac_col: { title: "Установка вакуумной дистилляции", type: "Первичная переработка", desc: "Разделяет остаток первичной переработки под вакуумом на лёгкий и тяжёлый вакуумный газойль и гудрон.", toggle: true },
+  hydrocracker: { title: "Гидрокрекинг", type: "Углубление", desc: "Перерабатывает тяжёлый вакуумный газойль в дизель и газойль гидрокрекинга.", toggle: true },
+  hc_gasoil: { title: "Газойль гидрокрекинга", type: "Полупродукт / продукт", desc: "Средне-тяжёлый поток на выходе установки гидрокрекинга.", toggle: false },
+  diesel_hc: { title: "Дизель (гидрокрекинг и коксование)", type: "Товарный продукт", desc: "Суммарный дизельный поток от гидрокрекинга и установки коксования.", toggle: false },
+  coker: { title: "Установка коксования", type: "Углубление остатка", desc: "Перерабатывает гудрон в нафту (с возвратом вверх в линию лёгкой нафты), дизель и нефтяной кокс.", toggle: true },
+  bitumen_unit: { title: "Установка производства битума", type: "Углубление остатка", desc: "Переводит вакуумный остаток в дорожный и строительный битум.", toggle: true },
+  coke_out: { title: "Нефтяной кокс", type: "Твёрдый продукт", desc: "Твёрдый углеродистый остаток установки коксования.", toggle: false },
+  bitumen_out: { title: "Битум", type: "Товарный продукт", desc: "Готовый битум из вакуумного остатка.", toggle: false }
+};
+
+const stopped = new Set();
+let selectedId = "atm_col";
+let lastFlows = {};
+
+const sFeed = document.getElementById("s-feed");
+const sApi = document.getElementById("s-api");
+const sVac = document.getElementById("s-vac");
+const sCoke = document.getElementById("s-coke");
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function fmt(v) {
+  return v.toFixed(1);
+}
+
+function recalc() {
+  const feed = Number(sFeed.value);
+  const api = Number(sApi.value);
+  const vacShare = stopped.has("vac_col") ? 0 : Number(sVac.value) / 100;
+  const cokeShare = Number(sCoke.value) / 100;
+
+  document.getElementById("v-feed").textContent = fmt(feed) + " тыс. т/мес";
+  document.getElementById("v-api").textContent = api + "° API";
+  document.getElementById("v-vac").textContent = Math.round(vacShare * 100) + "%";
+  document.getElementById("v-coke").textContent = Math.round(cokeShare * 100) + "%";
+
+  const shift = (api - 32) / 12;
+  let wGas = clamp(0.03 + 0.01 * shift, 0.015, 0.055);
+  let wLN = clamp(0.07 + 0.025 * shift, 0.035, 0.12);
+  let wHN = clamp(0.11 + 0.03 * shift, 0.06, 0.17);
+  let wKero = clamp(0.09 + 0.015 * shift, 0.05, 0.13);
+  let wDiesel = clamp(0.20 + 0.015 * shift, 0.14, 0.25);
+  let wGO = clamp(0.09 - 0.01 * shift, 0.05, 0.12);
+  let wRes = 1 - (wGas + wLN + wHN + wKero + wDiesel + wGO);
+
+  const gas = feed * wGas;
+  const reflux = gas * 1.45;
+  const lNaphthaAtm = feed * wLN;
+  const hNaphthaAtm = feed * wHN;
+  const kero = feed * wKero;
+  const dieselAtm = feed * wDiesel;
+  const atmGO = feed * wGO;
+  const atmRes = feed * wRes;
+
+  const toVac = atmRes * vacShare;
+  let mazutAtm = atmRes - toVac;
+
+  const lvgo = toVac * 0.26;
+  const hvgo = toVac * 0.34;
+  const vacRes = toVac * 0.40;
+
+  let cokerFeed = stopped.has("coker") ? 0 : vacRes * cokeShare;
+  let bitFeed = stopped.has("bitumen_unit") ? 0 : vacRes * (1 - cokeShare);
+  if (stopped.has("coker") && !stopped.has("bitumen_unit")) {
+    bitFeed = vacRes;
+  } else if (stopped.has("bitumen_unit") && !stopped.has("coker")) {
+    cokerFeed = vacRes;
+  } else if (stopped.has("coker") && stopped.has("bitumen_unit")) {
+    mazutAtm += vacRes;
+  }
+
+  const cokerNaphtha = cokerFeed * 0.20;
+  const cokerDiesel = cokerFeed * 0.28;
+  const cokeOut = cokerFeed * 0.52;
+  const bitOut = bitFeed;
+
+  const lNaphthaTotal = lNaphthaAtm + cokerNaphtha;
+  const isomOut = stopped.has("isom") ? lNaphthaTotal : lNaphthaTotal * 0.96;
+  const refOut = stopped.has("reforming") ? hNaphthaAtm : hNaphthaAtm * 0.92;
+  const gasBlend = isomOut + refOut;
+
+  const fccIn = atmGO + lvgo;
+  const mazutFcc = stopped.has("fcc") ? fccIn : fccIn * 0.35;
+
+  const hcIn = hvgo;
+  let hcGasoil = 0;
+  let hcDiesel = 0;
+  if (stopped.has("hydrocracker")) {
+    mazutAtm += hcIn;
+  } else {
+    hcGasoil = hcIn * 0.38;
+    hcDiesel = hcIn * 0.62;
+  }
+
+  const dieselSec = hcDiesel + cokerDiesel;
+  const mazutTotal = mazutAtm + mazutFcc;
+
+  lastFlows = {
+    crude: feed,
+    desalter: feed,
+    furnace: feed,
+    atm_col: feed,
+    reflux,
+    gas_proc: gas,
+    ht_lnaphtha: lNaphthaTotal,
+    isom: lNaphthaTotal,
+    blend_comp: isomOut,
+    ht_hnaphtha: hNaphthaAtm,
+    reforming: hNaphthaAtm,
+    reformate: refOut,
+    gas_blend: gasBlend,
+    merox: kero,
+    kerosene_out: kero,
+    ht_diesel: dieselAtm,
+    diesel_out: dieselAtm,
+    fcc: fccIn,
+    mazut_out: mazutFcc,
+    mazut_atm: mazutAtm,
+    vac_col: toVac,
+    hydrocracker: hcIn,
+    hc_gasoil: hcGasoil,
+    diesel_hc: dieselSec,
+    coker: cokerFeed,
+    bitumen_unit: bitFeed,
+    coke_out: cokeOut,
+    bitumen_out: bitOut
+  };
+
+  Object.entries(lastFlows).forEach(([k, v]) => {
+    const el = document.getElementById("val-" + k);
+    if (el) el.textContent = fmt(v);
+  });
+
+  document.querySelectorAll(".node").forEach(n => {
+    const id = n.dataset.id;
+    n.classList.toggle("off", stopped.has(id));
+    n.classList.toggle("selected", id === selectedId);
+  });
+
+  updateBasket(feed, {
+    "Бензин (смешение)": gasBlend,
+    "Дизель (суммарно)": dieselAtm + dieselSec,
+    "Керосин": kero,
+    "СУГ и бутан": gas,
+    "Газойль гидрокрекинга": hcGasoil,
+    "Мазут (суммарно)": mazutTotal,
+    "Нефтяной кокс": cokeOut,
+    "Битум": bitOut
+  });
+
+  updatePanel();
+  updatePipes();
+}
+
+function updateBasket(feed, items) {
+  const tbl = document.getElementById("basket-table");
+  tbl.innerHTML = "";
+  Object.entries(items).forEach(([name, val]) => {
+    const pct = clamp((val / feed) * 100, 0, 100);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${name}<div class="bar-wrap"><div class="bar" style="width:${pct.toFixed(1)}%"></div></div></td><td>${fmt(val)}</td>`;
+    tbl.appendChild(tr);
+  });
+}
+
+function updatePanel() {
+  const info = NODE_INFO[selectedId];
+  document.getElementById("info-title").textContent = info.title;
+  document.getElementById("info-type").textContent = info.type;
+  document.getElementById("info-desc").textContent = info.desc;
+  document.getElementById("info-flow").textContent = fmt(lastFlows[selectedId] || 0);
+
+  const btn = document.getElementById("btn-toggle");
+  if (info.toggle) {
+    btn.style.display = "block";
+    const isOff = stopped.has(selectedId);
+    btn.textContent = isOff ? "Запустить установку" : "Остановить установку";
+    btn.classList.toggle("stopped", isOff);
+  } else {
+    btn.style.display = "none";
+  }
+
+  const meta = document.getElementById("meta-note");
+  if (stopped.size > 0) {
+    const names = Array.from(stopped).map(id => NODE_INFO[id].title).join(", ");
+    meta.textContent = `Активен сценарий останова (${names}). Проверьте, не заложена ли в экономику сделки прежняя глубина переработки при выросшем выходе мазута.`;
+  } else {
+    meta.textContent = "Проверьте допущение: схема показывает идеальный баланс без потерь на регенерацию катализатора, простои и сезонные ограничения отгрузки.";
+  }
+}
+
+function updatePipes() {
+  document.querySelectorAll(".pipe").forEach(p => {
+    const match = p.dataset.from === selectedId || p.dataset.to === selectedId;
+    p.classList.toggle("highlight", match);
+    p.classList.toggle("dim", !match && selectedId !== "atm_col");
+    p.setAttribute("marker-end", match ? "url(#arr-red)" : "url(#arr)");
+  });
+}
+
+document.querySelectorAll(".node").forEach(n => {
+  n.addEventListener("click", () => {
+    selectedId = n.dataset.id;
+    recalc();
+  });
+});
+
+document.getElementById("btn-toggle").addEventListener("click", () => {
+  if (stopped.has(selectedId)) {
+    stopped.delete(selectedId);
+  } else {
+    stopped.add(selectedId);
+  }
+  recalc();
+});
+
+[sFeed, sApi, sVac, sCoke].forEach(el => el.addEventListener("input", recalc));
+
+const PRESETS = {
+  base: { feed: 100, api: 32, vac: 78, coke: 62 },
+  diesel: { feed: 120, api: 35, vac: 88, coke: 75 },
+  heavy: { feed: 110, api: 24, vac: 82, coke: 70 },
+  bitumen: { feed: 95, api: 26, vac: 85, coke: 25 }
+};
+
+document.querySelectorAll("button.preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("button.preset").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    stopped.clear();
+    const p = PRESETS[btn.dataset.preset];
+    sFeed.value = p.feed;
+    sApi.value = p.api;
+    sVac.value = p.vac;
+    sCoke.value = p.coke;
+    recalc();
+  });
+});
+
+recalc();
+</script>
+</body>
+</html>
