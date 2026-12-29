@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивная карта образования судового топлива на НПЗ</title>
+<style>
+  :root {
+    --bg: #0c1520;
+    --panel: #122030;
+    --panel-2: #16283c;
+    --border: #253d56;
+    --text: #eaf2fb;
+    --muted: #8fa6be;
+    --dim-opacity: 0.22;
+    --accent-dma: #22d3ee;
+    --accent-vlsfo: #f59e0b;
+    --accent-hsfo: #f97316;
+    --accent-h2: #38bdf8;
+    --accent-h2s: #a855f7;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .app {
+    max-width: 1520px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  header h1 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mode-btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.12s;
+  }
+
+  .mode-btn:hover {
+    border-color: #4b7096;
+  }
+
+  .mode-btn.active[data-fuel="DMA"] {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: var(--accent-dma);
+    color: #cffafe;
+  }
+
+  .mode-btn.active[data-fuel="VLSFO"] {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: var(--accent-vlsfo);
+    color: #fef3c7;
+  }
+
+  .mode-btn.active[data-fuel="HSFO"] {
+    background: rgba(249, 115, 22, 0.18);
+    border-color: var(--accent-hsfo);
+    color: #ffedd5;
+  }
+
+  .mode-btn.active[data-fuel="ALL"] {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--accent-h2);
+    color: #e0f2fe;
+  }
+
+  .controls-strip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .control-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 220px;
+    flex: 1;
+  }
+
+  .control-label {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .control-label strong {
+    color: var(--text);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .map-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    overflow-x: auto;
+  }
+
+  svg#refineryMap {
+    width: 100%;
+    min-width: 1240px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .node-group {
+    cursor: pointer;
+    transition: opacity 0.25s ease;
+  }
+
+  .node-group.dimmed {
+    opacity: var(--dim-opacity);
+  }
+
+  .node-rect {
+    fill: #15263a;
+    stroke: #345270;
+    stroke-width: 1.5;
+    rx: 10;
+    ry: 10;
+    transition: stroke 0.2s, fill 0.2s, stroke-width 0.2s;
+  }
+
+  .node-group.active .node-rect {
+    fill: #18304a;
+    stroke: var(--active-color, #22d3ee);
+    stroke-width: 2.5;
+  }
+
+  .node-group.selected .node-rect {
+    stroke: #ffffff;
+    stroke-width: 3;
+  }
+
+  .node-code {
+    font-size: 10.5px;
+    font-weight: 700;
+    fill: #93c5fd;
+    letter-spacing: 0.04em;
+  }
+
+  .node-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    fill: #f1f5f9;
+  }
+
+  .node-sub {
+    font-size: 10.5px;
+    fill: #94a3b8;
+  }
+
+  .node-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+
+  .edge-group {
+    transition: opacity 0.25s ease;
+  }
+
+  .edge-group.dimmed {
+    opacity: 0.1;
+  }
+
+  .edge-path {
+    fill: none;
+    stroke: #47688a;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .edge-group.active .edge-path {
+    stroke: var(--active-color, #22d3ee);
+    stroke-width: 3.1;
+  }
+
+  .edge-group.aux.active .edge-path {
+    stroke-dasharray: 7 5;
+    stroke-width: 2.3;
+  }
+
+  .edge-pill {
+    fill: #0d1926;
+    stroke: #2c4663;
+    stroke-width: 1;
+    rx: 4;
+    ry: 4;
+  }
+
+  .edge-group.active .edge-pill {
+    fill: #0b1f33;
+    stroke: var(--active-color, #22d3ee);
+  }
+
+  .edge-text {
+    font-size: 9.5px;
+    fill: #dbeafe;
+    font-weight: 600;
+  }
+
+  @keyframes flowDash {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+
+  .edge-group.active .edge-flow {
+    fill: none;
+    stroke: #ffffff;
+    stroke-opacity: 0.55;
+    stroke-width: 1.8;
+    stroke-dasharray: 5 19;
+    animation: flowDash 1.3s linear infinite;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 980px) {
+    .bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 18px;
+  }
+
+  .info-card h2 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .kpi {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+
+  .kpi-name {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .kpi-val {
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .kpi-limit {
+    font-size: 10.5px;
+    margin-top: 2px;
+  }
+
+  .status-ok { color: var(--ok); }
+  .status-warn { color: var(--warn); }
+  .status-bad { color: var(--bad); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th, td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11.5px;
+  }
+
+  .detail-box {
+    font-size: 13px;
+    color: #d8e6f5;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .detail-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-right: 6px;
+    background: #1d3550;
+    color: #bae6fd;
+  }
+
+  .detail-tag.off {
+    background: #232c36;
+    color: #8fa6be;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Интерактивная карта образования судового топлива на НПЗ (LP-конфигурация)</h1>
+      <p>Выберите марку судового топлива, чтобы подсветить работающие установки и потоки до узла компаундирования и приглушить незадействованные блоки</p>
+    </div>
+    <div class="mode-bar" role="tablist" aria-label="Выбор марки судового топлива">
+      <button class="mode-btn active" data-fuel="DMA" type="button">DMA / LSMGO (≤ 0,10 % S)</button>
+      <button class="mode-btn" data-fuel="VLSFO" type="button">VLSFO (≤ 0,50 % S)</button>
+      <button class="mode-btn" data-fuel="HSFO" type="button">HSFO (остаточное)</button>
+      <button class="mode-btn" data-fuel="ALL" type="button">Все установки НПЗ</button>
+    </div>
+  </header>
+
+  <div class="controls-strip">
+    <div class="control-item">
+      <label class="control-label" for="airTemp">
+        <span>Температура наружного воздуха (влияет на конденсацию лёгких фракций)</span>
+        <strong id="airTempVal">+15 °C</strong>
+      </label>
+      <input id="airTemp" type="range" min="-25" max="42" step="1" value="15">
+    </div>
+    <div class="control-item">
+      <label class="control-label" for="isoRatio">
+        <span>Отношение изобутан : олефин (блок алкилирования)</span>
+        <strong id="isoRatioVal">10 : 1</strong>
+      </label>
+      <input id="isoRatio" type="range" min="5" max="15" step="1" value="10">
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#22d3ee"></i>DMA / LSMGO</span>
+      <span><i class="dot" style="background:#f59e0b"></i>VLSFO</span>
+      <span><i class="dot" style="background:#f97316"></i>HSFO</span>
+      <span><i class="dot" style="background:#38bdf8"></i>Шина H₂ / топл. газ</span>
+      <span><i class="dot" style="background:#a855f7"></i>Отвод H₂S → Клаус</span>
+    </div>
+  </div>
+
+  <div class="map-card">
+    <svg id="refineryMap" viewBox="0 0 1440 760" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrowDefault" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#47688a"></path>
+        </marker>
+        <marker id="arrowDMA" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"></path>
+        </marker>
+        <marker id="arrowVLSFO" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"></path>
+        </marker>
+        <marker id="arrowHSFO" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"></path>
+        </marker>
+        <marker id="arrowH2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"></path>
+        </marker>
+        <marker id="arrowH2S" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7"></path>
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width="1440" height="760" fill="#0f1b29" rx="10"></rect>
+      <text x="24" y="28" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.06em">1. ПРИЁМ И ПЕРВИЧНАЯ ПЕРЕГОНКА</text>
+      <text x="355" y="28" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.06em">2. ГИДРОПРОЦЕССЫ И ГАЗОВЫЙ БЛОК</text>
+      <text x="720" y="28" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.06em">3. ГЛУБОКАЯ КОНВЕРСИЯ И УТИЛИТЫ</text>
+      <text x="1115" y="28" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.06em">4. КОМПАУНДИРОВАНИЕ И ОТГРУЗКА</text>
+
+      <g id="edgesLayer"></g>
+      <g id="nodesLayer"></g>
+    </svg>
+  </div>
+
+  <div class="bottom-grid">
+    <section class="info-card">
+      <h2 id="poolHeading">Показатели товарного пула: DMA / LSMGO</h2>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Поток / компонент</th>
+            <th>Установка-источник</th>
+            <th>Доля, % масс.</th>
+            <th>Сера, %</th>
+            <th>Вязкость (50 °C), сСт</th>
+          </tr>
+        </thead>
+        <tbody id="recipeBody"></tbody>
+      </table>
+    </section>
+
+    <section class="info-card">
+      <h2>Карточка выбранного узла (нажмите на любой блок схемы)</h2>
+      <div class="detail-box" id="nodeDetail"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const FUEL_META = {
+  DMA: {
+    label: "DMA / LSMGO (дистиллятное)",
+    color: "#22d3ee",
+    marker: "url(#arrowDMA)",
+    sulfur: 0.06,
+    sulfurLimit: "≤ 0,10 % (ISO 8217 DMA)",
+    sulfurState: "ok",
+    visc: "3,4 сСт (при 40 °C)",
+    viscLimit: "2,0–6,0 сСт (при 40 °C)",
+    density: "842 кг/м³ (при 15 °C)",
+    densityLimit: "≤ 890 кг/м³",
+    flash: "66 °C",
+    flashLimit: "> 60 °C (SOLAS)",
+    recipe: [
+      { stream: "Гидроочищенный прямогонный дизель (HDS-AGO)", unit: "ГО дизеля (U06)", share: 62, sulfur: "0,008", visc: "3,2" },
+      { stream: "Дизель гидрокрекинга (HCU-GO)", unit: "Гидрокрекинг ВГО (U09)", share: 30, sulfur: "0,001", visc: "3,9" },
+      { stream: "Гидроочищенный керосин (коррекция холода)", unit: "ГО керосина (U05)", share: 8, sulfur: "0,005", visc: "1,6" }
+    ]
+  },
+  VLSFO: {
+    label: "VLSFO (остаточное малосернистое)",
+    color: "#f59e0b",
+    marker: "url(#arrowVLSFO)",
+    sulfur: 0.44,
+    sulfurLimit: "≤ 0,50 % (IMO 2020)",
+    sulfurState: "ok",
+    visc: "145 сСт (при 50 °C)",
+    viscLimit: "≤ 380 сСт (RMG 380)",
+    density: "948 кг/м³ (при 15 °C)",
+    densityLimit: "≤ 991 кг/м³",
+    flash: "74 °C",
+    flashLimit: "> 60 °C (SOLAS)",
+    recipe: [
+      { stream: "Малосернистый атмосферный мазут (LSAR)", unit: "Атмосферная колонна (U02)", share: 48, sulfur: "0,62", visc: "390" },
+      { stream: "Остаток гидрокрекинга (UCO / Hydrowax)", unit: "Гидрокрекинг ВГО (U09)", share: 20, sulfur: "0,02", visc: "42" },
+      { stream: "Дизель ГО + дизель HCU", unit: "U06 / U09", share: 18, sulfur: "0,005", visc: "3,4" },
+      { stream: "Гидроочищенный лёгкий газойль FCC (LCO)", unit: "Каткрекинг FCC (U10)", share: 14, sulfur: "0,18", visc: "4,5" }
+    ]
+  },
+  HSFO: {
+    label: "HSFO (остаточное высокосернистое)",
+    color: "#f97316",
+    marker: "url(#arrowHSFO)",
+    sulfur: 2.85,
+    sulfurLimit: "≤ 3,50 % (с скруббером EGCS)",
+    sulfurState: "warn",
+    visc: "355 сСт (при 50 °C)",
+    viscLimit: "≤ 380 сСт (RMG 380)",
+    density: "984 кг/м³ (при 15 °C)",
+    densityLimit: "≤ 991 кг/м³",
+    flash: "79 °C",
+    flashLimit: "> 60 °C (SOLAS)",
+    recipe: [
+      { stream: "Прямогонный мазут и вакуумный гудрон (AR / VR)", unit: "АВТ (U02 / U03)", share: 44, sulfur: "3,40", visc: "1400" },
+      { stream: "Висбрекинг-остаток (VBR)", unit: "Висбрекинг (U12)", share: 36, sulfur: "2,90", visc: "420" },
+      { stream: "Тяжёлый газойль крекинга (HCO / slurry) + LCO", unit: "Каткрекинг FCC (U10)", share: 20, sulfur: "1,55", visc: "18" }
+    ]
+  },
+  ALL: {
+    label: "Полная схема НПЗ (все контуры активны)",
+    color: "#38bdf8",
+    marker: "url(#arrowH2)",
+    sulfur: 0.44,
+    sulfurLimit: "Зависит от пула (0,10–3,50 %)",
+    sulfurState: "ok",
+    visc: "3,4–355 сСт",
+    viscLimit: "По спецификации ISO 8217",
+    density: "842–984 кг/м³",
+    densityLimit: "По марке топлива",
+    flash: "66–79 °C",
+    flashLimit: "> 60 °C (SOLAS)",
+    recipe: [
+      { stream: "Дистиллятный пул DMA / LSMGO", unit: "U02 + U05 + U06 + U09", share: 100, sulfur: "0,06", visc: "3,4 (40 °C)" },
+      { stream: "Малосернистый пул VLSFO", unit: "U02 + U06 + U09 + U10", share: 100, sulfur: "0,44", visc: "145" },
+      { stream: "Высокосернистый пул HSFO", unit: "U02 + U03 + U10 + U12", share: 100, sulfur: "2,85", visc: "355" }
+    ]
+  }
+};
+
+const NODES = [
+  { id: "U01", x: 24,  y: 110, w: 220, h: 74, code: "U01 • УЧЁТ СЫРЬЯ", title: "ЭЛОУ (обессоливание)", sub: "Вода 0,1–0,15 %, соли 3–15 мг/л", fuels: ["DMA", "VLSFO", "HSFO"], role: "Входной узел коммерческого учёта сырой нефти, удаление воды и хлористых солей перед печами." },
+  { id: "U02", x: 24,  y: 250, w: 220, h: 98, code: "U02 • CDU", title: "Атмосферная колонна", sub: "320–360 °C • газ, нафта, керосин, ДТ, мазут", fuels: ["DMA", "VLSFO", "HSFO"], role: "Первичное разделение нефти по температурам кипения на светлые дистилляты и атмосферный мазут." },
+  { id: "U03", x: 24,  y: 440, w: 220, h: 92, code: "U03 • VDU", title: "Вакуумная колонна", sub: "400–420 °C, 5–8 кПа • ВГО и гудрон", fuels: ["DMA", "VLSFO", "HSFO"], role: "Перегонка мазута под вакуумом для получения вакуумного газойля (сырьё HCU/FCC) и гудрона." },
+
+  { id: "U04", x: 350, y: 60,  w: 230, h: 72, code: "U04 • ГФУ", title: "Газофракционирование", sub: "C2-, C3, н-C4, и-C4 (СУГ)", fuels: [], role: "Разделяет лёгкие газы на сухой газ, пропан, бутан и изобутан. В судовое топливо напрямую не входит." },
+  { id: "U05", x: 350, y: 165, w: 230, h: 72, code: "U05 • ГО КЕРОСИНА", title: "Гидроочистка керосина", sub: "Jet A-1 / лёгкий разбавитель DMA", fuels: ["DMA"], role: "Удаляет сернистые соединения из керосиновой фракции; малая доля корректирует низкотемпературные свойства DMA." },
+  { id: "U06", x: 350, y: 270, w: 230, h: 78, code: "U06 • ГО ДИЗЕЛЯ (HDS)", title: "Гидроочистка дизеля", sub: "Сера < 10 мг/кг • база DMA/LSMGO", fuels: ["DMA", "VLSFO"], role: "Ключевая установка выпуска базового дистиллята для DMA/LSMGO и малосернистого разбавителя VLSFO." },
+  { id: "U07", x: 350, y: 382, w: 230, h: 72, code: "U07 • ИЗОМЕРИЗАЦИЯ", title: "Изомеризация нафты", sub: "Лёгкая нафта → изомеризат", fuels: [], role: "Повышает октановое число лёгкой бензиновой фракции. В производстве судового топлива не участвует." },
+  { id: "U08", x: 350, y: 486, w: 230, h: 78, code: "U08 • РИФОРМИНГ", title: "Каталитический риформинг", sub: "Риформат + побочный водород H2", fuels: ["DMA", "VLSFO"], role: "Выпускает компонент автобензина и снабжает коллектор водорода (H2) для гидроочистки и гидрокрекинга." },
+  { id: "U14", x: 350, y: 600, w: 230, h: 72, code: "U14 • БИТУМ / КОКС", title: "Битумный блок и УЗК", sub: "Дорожный битум и нефтяной кокс", fuels: [], role: "Альтернативная переработка гудрона вне пула судовых топлив." },
+
+  { id: "U09", x: 710, y: 145, w: 245, h: 90, code: "U09 • HCU", title: "Гидрокрекинг ВГО", sub: "H2 + ВГО → ДТ HCU, керосин, UCO", fuels: ["DMA", "VLSFO"], role: "Даёт сверхмалосернистый дизель (в DMA/LSMGO) и парафинистый непревращённый остаток UCO (в VLSFO)." },
+  { id: "U10", x: 710, y: 280, w: 245, h: 90, code: "U10 • FCC", title: "Каталитический крекинг", sub: "C3=/C4=, бензин, LCO и HCO", fuels: ["VLSFO", "HSFO"], role: "Источник лёгкого газойля LCO (разбавитель VLSFO) и ароматического HCO / slurry (стабилизатор HSFO)." },
+  { id: "U11", x: 710, y: 405, w: 245, h: 72, code: "U11 • АЛКИЛИРОВАНИЕ", title: "Алкилирование (и-C4 : C=)", sub: "Рецикл 5:1–15:1 → алкилат", fuels: [], role: "Превращает изобутан и олефины FCC в высокооктановый компонент автобензина." },
+  { id: "U12", x: 710, y: 506, w: 245, h: 78, code: "U12 • VBU", title: "Висбрекинг гудрона", sub: "Снижение вязкости остатка → VBR", fuels: ["HSFO"], role: "Мягкий термический крекинг гудрона для снижения вязкости и экономии дистиллятного разбавителя в HSFO." },
+  { id: "U13", x: 710, y: 615, w: 245, h: 72, code: "U13 • АМИН + КЛАУС", title: "Очистка H2S и сера", sub: "Утилизация серы → гранулы S", fuels: ["DMA", "VLSFO"], role: "Перерабатывает сероводород от гидроочистки дизеля и гидрокрекинга в товарную элементарную серу." },
+
+  { id: "B_DMA",   x: 1110, y: 120, w: 295, h: 95, code: "УЗЕЛ ОТГРУЗКИ B01", title: "Пул DMA / LSMGO", sub: "ISO 8217 • S ≤ 0,10 %, вспышка > 60 °C", fuels: ["DMA"], role: "Станция смешения и коммерческого учёта дистиллятного малосернистого судового топлива." },
+  { id: "B_VLSFO", x: 1110, y: 285, w: 295, h: 95, code: "УЗЕЛ ОТГРУЗКИ B02", title: "Пул VLSFO", sub: "IMO 2020 • S ≤ 0,50 %, до 380 сСт", fuels: ["VLSFO"], role: "Станция компаундирования малосернистого остаточного судового топлива с контролем осадка." },
+  { id: "B_HSFO",  x: 1110, y: 450, w: 295, h: 95, code: "УЗЕЛ ОТГРУЗКИ B03", title: "Пул HSFO", sub: "RMG 380 • для судов со скруббером", fuels: ["HSFO"], role: "Станция смешения высокосернистого мазута, висбрекинг-остатка и тяжёлого газойля FCC." },
+  { id: "B_NON",   x: 1110, y: 605, w: 295, h: 78, code: "ПРОЧИЕ ПУЛЫ НПЗ", title: "СУГ, бензин, битум, кокс", sub: "Вне судового топливного баланса", fuels: [], role: "Товарные резервуары алкилата, риформата, изомеризата, сжиженных газов и твёрдых остатков." }
+];
+
+const EDGES = [
+  { id: "e1", d: "M 134 184 L 134 250", lx: 134, ly: 217, label: "Обессол. нефть", fuels: ["DMA", "VLSFO", "HSFO"] },
+  { id: "e2", d: "M 134 348 L 134 440", lx: 134, ly: 394, label: "Мазут (AR)", fuels: ["DMA", "VLSFO", "HSFO"] },
+  { id: "e3", d: "M 244 270 L 295 270 L 295 96 L 350 96", lx: 295, ly: 96, label: "Газ C4-", fuels: [] },
+  { id: "e4", d: "M 244 286 L 315 286 L 315 201 L 350 201", lx: 300, ly: 201, label: "Керосин", fuels: ["DMA"] },
+  { id: "e5", d: "M 244 306 L 350 306", lx: 297, ly: 306, label: "Прямог. ДТ", fuels: ["DMA", "VLSFO"] },
+  { id: "e6", d: "M 244 328 L 320 328 L 320 525 L 350 525", lx: 302, ly: 468, label: "Тяж. нафта", fuels: [] },
+  { id: "e7", d: "M 244 468 L 635 468 L 635 190 L 710 190", lx: 635, ly: 250, label: "Лёгкий ВГО", fuels: ["DMA", "VLSFO"] },
+  { id: "e8", d: "M 244 492 L 658 492 L 658 325 L 710 325", lx: 658, ly: 372, label: "Тяжёлый ВГО", fuels: ["VLSFO", "HSFO"] },
+  { id: "e9", d: "M 244 516 L 680 516 L 680 545 L 710 545", lx: 500, ly: 576, label: "Гудрон (VR) → VBU / HSFO", fuels: ["HSFO"] },
+  { id: "e10", d: "M 244 526 L 292 526 L 292 636 L 350 636", lx: 292, ly: 636, label: "Гудрон", fuels: [] },
+  { id: "e11", d: "M 580 510 L 615 510 L 615 162 L 710 162", lx: 615, ly: 130, label: "Шина H2", fuels: ["DMA", "VLSFO"], aux: true, customColor: "#38bdf8", customMarker: "url(#arrowH2)" },
+  { id: "e12", d: "M 580 201 L 1030 201 L 1030 145 L 1110 145", lx: 1020, ly: 128, label: "Керосин ГО (8%)", fuels: ["DMA"] },
+  { id: "e13", d: "M 580 306 L 602 306 L 602 108 L 1055 108 L 1055 165 L 1110 165", lx: 830, ly: 108, label: "Дизель ГО (база DMA / разбав. VLSFO)", fuels: ["DMA", "VLSFO"] },
+  { id: "e14", d: "M 955 178 L 1110 185", lx: 1032, ly: 185, label: "Дизель HCU", fuels: ["DMA", "VLSFO"] },
+  { id: "e15", d: "M 955 212 L 1045 212 L 1045 316 L 1110 316", lx: 1045, ly: 266, label: "Остаток UCO", fuels: ["VLSFO"] },
+  { id: "e16", d: "M 955 312 L 1025 312 L 1025 344 L 1110 344", lx: 1025, ly: 344, label: "Газойль LCO", fuels: ["VLSFO", "HSFO"] },
+  { id: "e17", d: "M 955 346 L 1012 346 L 1012 478 L 1110 478", lx: 1012, ly: 424, label: "Газойль HCO", fuels: ["HSFO"] },
+  { id: "e18", d: "M 955 545 L 1040 545 L 1040 508 L 1110 508", lx: 1040, ly: 542, label: "Висбрек. ост.", fuels: ["HSFO"] },
+  { id: "e19", d: "M 205 348 L 205 712 L 1072 712 L 1072 365 L 1110 365", lx: 540, ly: 712, label: "Атмосферный мазут (LSAR / AR) напрямую в смешение", fuels: ["VLSFO", "HSFO"] },
+  { id: "e20", d: "M 580 330 L 592 330 L 592 652 L 710 652", lx: 648, ly: 652, label: "H2S → Клаус", fuels: ["DMA", "VLSFO"], aux: true, customColor: "#a855f7", customMarker: "url(#arrowH2S)" },
+  { id: "e21", d: "M 580 96 L 690 96 L 690 436 L 710 436", lx: 690, ly: 436, label: "и-C4", fuels: [] },
+  { id: "e22", d: "M 955 442 L 1085 442 L 1085 636 L 1110 636", lx: 1085, ly: 600, label: "Алкилат", fuels: [] }
+];
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+let currentFuel = "DMA";
+let selectedNodeId = "U06";
+
+function createSvg(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, v);
+  }
+  return el;
+}
+
+function buildDiagram() {
+  const edgesLayer = document.getElementById("edgesLayer");
+  const nodesLayer = document.getElementById("nodesLayer");
+
+  EDGES.forEach((edge) => {
+    const g = createSvg("g", { class: "edge-group" + (edge.aux ? " aux" : ""), id: edge.id });
+    const base = createSvg("path", { class: "edge-path", d: edge.d, "marker-end": "url(#arrowDefault)" });
+    const flow = createSvg("path", { class: "edge-flow", d: edge.d });
+    const textWidth = Math.max(54, edge.label.length * 5.8 + 12);
+    const pill = createSvg("rect", {
+      class: "edge-pill",
+      x: edge.lx - textWidth / 2,
+      y: edge.ly - 9,
+      width: textWidth,
+      height: 18
+    });
+    const text = createSvg("text", {
+      class: "edge-text",
+      x: edge.lx,
+      y: edge.ly + 3.2,
+      "text-anchor": "middle"
+    });
+    text.textContent = edge.label;
+
+    g.appendChild(base);
+    g.appendChild(flow);
+    g.appendChild(pill);
+    g.appendChild(text);
+    edgesLayer.appendChild(g);
+  });
+
+  NODES.forEach((node) => {
+    const g = createSvg("g", { class: "node-group", id: node.id });
+    const rect = createSvg("rect", {
+      class: "node-rect",
+      x: node.x,
+      y: node.y,
+      width: node.w,
+      height: node.h
+    });
+    const code = createSvg("text", { class: "node-code", x: node.x + 12, y: node.y + 19 });
+    code.textContent = node.code;
+
+    const badge = createSvg("text", {
+      class: "node-badge",
+      x: node.x + node.w - 12,
+      y: node.y + 19,
+      "text-anchor": "end"
+    });
+    badge.setAttribute("data-badge", node.id);
+
+    const title = createSvg("text", { class: "node-title", x: node.x + 12, y: node.y + 40 });
+    title.textContent = node.title;
+
+    const sub = createSvg("text", { class: "node-sub", x: node.x + 12, y: node.y + 59 });
+    sub.textContent = node.sub;
+
+    g.appendChild(rect);
+    g.appendChild(code);
+    g.appendChild(badge);
+    g.appendChild(title);
+    g.appendChild(sub);
+
+    g.addEventListener("click", () => {
+      selectedNodeId = node.id;
+      renderState();
+    });
+
+    nodesLayer.appendChild(g);
+  });
+}
+
+function renderState() {
+  const meta = FUEL_META[currentFuel];
+  const airTemp = Number(document.getElementById("airTemp").value);
+  const isoRatio = Number(document.getElementById("isoRatio").value);
+
+  document.getElementById("airTempVal").textContent = (airTemp > 0 ? "+" : "") + airTemp + " °C";
+  document.getElementById("isoRatioVal").textContent = isoRatio + " : 1";
+
+  NODES.forEach((node) => {
+    const el = document.getElementById(node.id);
+    const isActive = currentFuel === "ALL" || node.fuels.includes(currentFuel);
+    el.classList.toggle("active", isActive);
+    el.classList.toggle("dimmed", !isActive);
+    el.classList.toggle("selected", node.id === selectedNodeId);
+    el.style.setProperty("--active-color", meta.color);
+
+    const badge = el.querySelector("[data-badge]");
+    badge.textContent = isActive ? "РАБОТАЕТ" : "ПРИГЛУШЕН";
+    badge.setAttribute("fill", isActive ? meta.color : "#64748b");
+  });
+
+  EDGES.forEach((edge) => {
+    const el = document.getElementById(edge.id);
+    const isActive = currentFuel === "ALL" || edge.fuels.includes(currentFuel);
+    el.classList.toggle("active", isActive);
+    el.classList.toggle("dimmed", !isActive);
+    const strokeColor = edge.customColor && isActive ? edge.customColor : meta.color;
+    const markerUrl = edge.customMarker && isActive ? edge.customMarker : (isActive ? meta.marker : "url(#arrowDefault)");
+    el.style.setProperty("--active-color", strokeColor);
+    el.querySelector(".edge-path").setAttribute("marker-end", markerUrl);
+  });
+
+  document.getElementById("poolHeading").textContent = "Показатели товарного пула: " + meta.label;
+  const tempShift = ((15 - airTemp) * 0.04).toFixed(2);
+  const sulfurAdj = currentFuel === "ALL" ? "0,06–2,85 %" : meta.sulfur.toFixed(2).replace(".", ",") + " %";
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi">
+      <div class="kpi-name">Массовая доля серы</div>
+      <div class="kpi-val">${sulfurAdj}</div>
+      <div class="kpi-limit status-${meta.sulfurState}">${meta.sulfurLimit}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-name">Вязкость</div>
+      <div class="kpi-val">${meta.visc}</div>
+      <div class="kpi-limit status-ok">${meta.viscLimit}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-name">Плотность</div>
+      <div class="kpi-val">${meta.density}</div>
+      <div class="kpi-limit status-ok">${meta.densityLimit}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-name">Температура вспышки</div>
+      <div class="kpi-val">${meta.flash}</div>
+      <div class="kpi-limit status-ok">${meta.flashLimit} • поправка выхода ${Number(tempShift) >= 0 ? "+" : ""}${tempShift.replace(".", ",")} %</div>
+    </div>
+  `;
+
+  document.getElementById("recipeBody").innerHTML = meta.recipe.map((r) => `
+    <tr>
+      <td><strong>${r.stream}</strong></td>
+      <td>${r.unit}</td>
+      <td>${r.share} %</td>
+      <td>${r.sulfur} %</td>
+      <td>${r.visc}</td>
+    </tr>
+  `).join("");
+
+  const activeNode = NODES.find((n) => n.id === selectedNodeId) || NODES[0];
+  const inCurrent = currentFuel === "ALL" || activeNode.fuels.includes(currentFuel);
+  const fuelBadges = ["DMA", "VLSFO", "HSFO"].map((f) => {
+    const used = activeNode.fuels.includes(f);
+    return `<span class="detail-tag ${used ? "" : "off"}">${f}: ${used ? "участвует" : "не участвует"}</span>`;
+  }).join("");
+
+  document.getElementById("nodeDetail").innerHTML = `
+    <div><strong>${activeNode.code} — ${activeNode.title}</strong></div>
+    <div>${fuelBadges}</div>
+    <p>${activeNode.role}</p>
+    <p style="color:#94a3b8;font-size:12px;">
+      Текущий режим: <strong>${inCurrent ? "активен и подсвечен на карте" : "приглушён (не подаёт поток в выбранный судовой пул)"}</strong>.
+      Рецикл алкилирования задан на уровне <strong>${isoRatio} : 1</strong> (влияет на бензиновый пул U11).
+    </p>
+  `;
+}
+
+document.querySelectorAll(".mode-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFuel = btn.getAttribute("data-fuel");
+    renderState();
+  });
+});
+
+document.getElementById("airTemp").addEventListener("input", renderState);
+document.getElementById("isoRatio").addEventListener("input", renderState);
+
+buildDiagram();
+renderState();
+</script>
+</body>
+</html>
