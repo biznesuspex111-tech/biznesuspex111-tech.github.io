@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт управления танкером и маршрутом — Granit Marine Bunker</title>
+<style>
+  :root {
+    --bg: #0b1420;
+    --panel: #111f30;
+    --panel2: #162940;
+    --border: #25405d;
+    --text: #ecf3fb;
+    --muted: #8ea6bf;
+    --blue: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 14px;
+  }
+  .wrap {
+    max-width: 1460px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nav-link {
+    text-decoration: none;
+    color: #dbeafe;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .nav-link:hover { border-color: var(--blue); }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(170px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  @media (max-width: 960px) {
+    .controls { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .field label strong { color: var(--text); }
+  select, input[type="range"] {
+    width: 100%;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  input[type="range"] { padding: 4px 0; accent-color: var(--blue); border: none; background: transparent; }
+  .bridge-buttons {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.ctrl {
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.2s, background 0.2s;
+  }
+  button.ctrl:hover { border-color: #60a5fa; }
+  button.ctrl:active { transform: scale(0.98); }
+  button.ctrl.go { background: rgba(34, 197, 94, 0.2); border-color: var(--green); color: #dcfce7; }
+  button.ctrl.stop { background: rgba(239, 68, 68, 0.2); border-color: var(--red); color: #fee2e2; }
+  button.ctrl.warn { background: rgba(245, 158, 11, 0.2); border-color: var(--amber); color: #fef3c7; }
+  button.ctrl.active { background: rgba(56, 189, 248, 0.22); border-color: var(--blue); color: #e0f2fe; }
+  .phase-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #172b42;
+    border: 1px solid var(--blue);
+    color: #bae6fd;
+  }
+  .map-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    overflow-x: auto;
+  }
+  svg#worldMap {
+    width: 100%;
+    min-width: 980px;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: #081523;
+  }
+  .bottom {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 920px) {
+    .bottom { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card h2 { font-size: 14.5px; margin-bottom: 10px; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+  @media (max-width: 600px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+  .kpi {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 10px;
+  }
+  .kpi span { display: block; font-size: 11px; color: var(--muted); }
+  .kpi strong { display: block; font-size: 16px; margin-top: 2px; }
+  .tank-bar-wrap {
+    margin-top: 10px;
+    background: #0b1826;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .tank-bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .bar-track {
+    height: 18px;
+    background: #132538;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #294666;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #22c55e);
+    transition: width 0.18s linear;
+  }
+  .log {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    background: #0a1522;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    height: 142px;
+    overflow-y: auto;
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Пульт управления танкером на карте мира</h1>
+      <p>Выберите порт погрузки и выгрузки, скорость в узлах и управляйте рейсом кнопками: погрузка, переход, разворот и слив в береговой терминал</p>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="./terminal-manifolds-traffic-map.html">Открыть карту терминала и светофоров →</a>
+      <a class="nav-link" href="./index.html">← Оглавление</a>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="field">
+      <label for="loadPort"><span>Порт погрузки</span></label>
+      <select id="loadPort"></select>
+    </div>
+    <div class="field">
+      <label for="dischargePort"><span>Порт выгрузки</span></label>
+      <select id="dischargePort"></select>
+    </div>
+    <div class="field">
+      <label for="speedSlider"><span>Заданная скорость</span><strong id="speedLabel">13,5 уз</strong></label>
+      <input id="speedSlider" type="range" min="6" max="18" step="0.5" value="13.5">
+    </div>
+    <div class="field">
+      <label for="cargoSlider"><span>Партия на борту (ёмкость 40 000 т)</span><strong id="cargoTargetLabel">25 000 т</strong></label>
+      <input id="cargoSlider" type="range" min="5000" max="40000" step="1000" value="25000">
+    </div>
+  </section>
+
+  <section class="bridge-buttons">
+    <div class="btn-group">
+      <button class="ctrl active" id="btnLoad" type="button">1. Погрузка в порту</button>
+      <button class="ctrl go" id="btnSail" type="button">2. Полный вперёд (рейс)</button>
+      <button class="ctrl stop" id="btnPause" type="button">3. Стоп-машина</button>
+      <button class="ctrl warn" id="btnDischarge" type="button">4. Слив груза в терминал</button>
+      <button class="ctrl" id="btnReverse" type="button">5. Разворот обратно</button>
+    </div>
+    <span class="phase-pill" id="phasePill">Режим: ожидание команды</span>
+  </section>
+
+  <div class="map-panel">
+    <svg id="worldMap" viewBox="0 0 1200 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+          <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#12263c" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="1200" height="540" fill="#081523"/>
+      <rect width="1200" height="540" fill="url(#grid)"/>
+
+      <g fill="#193047" stroke="#2d4f72" stroke-width="1.2">
+        <path d="M 70 95 L 250 75 L 330 140 L 295 225 L 220 250 L 185 215 L 125 180 Z"/>
+        <path d="M 245 268 L 325 270 L 382 340 L 350 475 L 295 495 L 260 390 L 238 315 Z"/>
+        <path d="M 520 85 L 650 72 L 680 145 L 642 195 L 555 198 L 512 162 Z"/>
+        <path d="M 525 212 L 648 214 L 705 292 L 668 445 L 598 468 L 556 355 L 502 290 Z"/>
+        <path d="M 665 82 L 1030 78 L 1085 160 L 1020 262 L 905 295 L 820 258 L 745 272 L 668 205 Z"/>
+        <path d="M 948 352 L 1085 352 L 1112 430 L 1032 458 L 945 424 Z"/>
+      </g>
+
+      <path id="routeBase" fill="none" stroke="#334155" stroke-width="3" stroke-dasharray="8 7"/>
+      <path id="routeDone" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+
+      <g id="portsLayer"></g>
+
+      <g id="tankerSprite" transform="translate(555,155)">
+        <ellipse cx="0" cy="0" rx="22" ry="22" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.2"/>
+        <path d="M -18 -7 L 11 -7 L 20 0 L 11 7 L -18 7 Z" fill="#f97316" stroke="#fff7ed" stroke-width="1.4"/>
+        <rect x="-14" y="-4" width="6" height="8" fill="#ffffff" rx="1"/>
+        <circle id="statusLight" cx="13" cy="0" r="2.8" fill="#22c55e"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="bottom">
+    <section class="card">
+      <h2>Телеметрия рейса и грузовых танков</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Дистанция</span><strong id="kpiDist">0 миль</strong></div>
+        <div class="kpi"><span>Пройдено</span><strong id="kpiProg">0 %</strong></div>
+        <div class="kpi"><span>Осталось идти</span><strong id="kpiEta">0 ч</strong></div>
+        <div class="kpi"><span>Расход бункера</span><strong id="kpiFuel">0,0 т</strong></div>
+      </div>
+      <div class="tank-bar-wrap">
+        <div class="tank-bar-head">
+          <span>Заполнение грузовых танков танкера</span>
+          <strong id="cargoNowText">0 т / 25 000 т (0 %)</strong>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="cargoBar"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Вахтенный журнал команд</h2>
+      <div class="log" id="logBox"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const PORTS = [
+  { id: "primorsk",  name: "Приморск (Балтика)",      x: 618, y: 112, lat: 60.35, lon: 28.70 },
+  { id: "rotterdam", name: "Роттердам (Европа)",      x: 545, y: 146, lat: 51.92, lon: 4.48 },
+  { id: "novoross",  name: "Новороссийск (Чёрное)",   x: 650, y: 178, lat: 44.72, lon: 37.77 },
+  { id: "fujairah",  name: "Фуджейра (Перс. залив)",  x: 735, y: 238, lat: 25.13, lon: 56.34 },
+  { id: "singapore", name: "Сингапур (Малакка)",      x: 892, y: 296, lat: 1.26,  lon: 103.82 },
+  { id: "houston",   name: "Хьюстон (США)",           x: 235, y: 218, lat: 29.73, lon: -95.27 }
+];
+
+const loadSel = document.getElementById("loadPort");
+const disSel = document.getElementById("dischargePort");
+PORTS.forEach((p, idx) => {
+  loadSel.add(new Option(p.name, p.id, idx === 0, idx === 0));
+  disSel.add(new Option(p.name, p.id, idx === 4, idx === 4));
+});
+
+const state = {
+  mode: "idle", // idle | loading | sailing | paused | discharging
+  reverse: false,
+  progress: 0,
+  cargo: 0,
+  targetCargo: 25000,
+  speed: 13.5,
+  fuelBurned: 0
+};
+
+function addLog(msg) {
+  const box = document.getElementById("logBox");
+  const now = new Date();
+  const ts = now.toTimeString().slice(0, 8);
+  const row = document.createElement("div");
+  row.textContent = `[${ts}] ${msg}`;
+  box.prepend(row);
+  while (box.children.length > 24) box.removeChild(box.lastChild);
+}
+
+function getEndpoints() {
+  const a = PORTS.find(p => p.id === loadSel.value) || PORTS[0];
+  const b = PORTS.find(p => p.id === disSel.value) || PORTS[4];
+  return state.reverse ? { from: b, to: a } : { from: a, to: b };
+}
+
+function calcMiles(a, b) {
+  const r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r;
+  const dLon = (b.lon - a.lon) * r;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  const nm = 2 * 3440.065 * Math.asin(Math.min(1, Math.sqrt(s)));
+  return Math.max(120, Math.round(nm * 1.28));
+}
+
+function routePoint(a, b, t) {
+  const mx = (a.x + b.x) / 2;
+  const my = Math.max(a.y, b.y) + 58;
+  const u = 1 - t;
+  return {
+    x: u * u * a.x + 2 * u * t * mx + t * t * b.x,
+    y: u * u * a.y + 2 * u * t * my + t * t * b.y,
+    mx, my
+  };
+}
+
+function renderPorts() {
+  const layer = document.getElementById("portsLayer");
+  const { from, to } = getEndpoints();
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  layer.innerHTML = "";
+  PORTS.forEach(p => {
+    const g = document.createElementNS(SVG_NS, "g");
+    const isFrom = p.id === from.id;
+    const isTo = p.id === to.id;
+    const c = document.createElementNS(SVG_NS, "circle");
+    c.setAttribute("cx", p.x);
+    c.setAttribute("cy", p.y);
+    c.setAttribute("r", isFrom || isTo ? 8 : 5);
+    c.setAttribute("fill", isFrom ? "#22c55e" : (isTo ? "#f59e0b" : "#64748b"));
+    c.setAttribute("stroke", "#ffffff");
+    c.setAttribute("stroke-width", isFrom || isTo ? "2" : "1");
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", p.x + 11);
+    label.setAttribute("y", p.y + 4);
+    label.setAttribute("fill", isFrom || isTo ? "#f8fafc" : "#94a3b8");
+    label.setAttribute("font-size", isFrom || isTo ? "12" : "10.5");
+    label.setAttribute("font-weight", isFrom || isTo ? "700" : "500");
+    label.textContent = p.name;
+    g.appendChild(c);
+    g.appendChild(label);
+    layer.appendChild(g);
+  });
+}
+
+function renderFrame() {
+  const { from, to } = getEndpoints();
+  const miles = calcMiles(from, to);
+  const pt = routePoint(from, to, state.progress);
+  const ahead = routePoint(from, to, Math.min(1, state.progress + 0.01));
+  const angle = Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * (180 / Math.PI);
+
+  document.getElementById("routeBase").setAttribute("d", `M ${from.x} ${from.y} Q ${pt.mx} ${pt.my} ${to.x} ${to.y}`);
+  let donePath = `M ${from.x} ${from.y}`;
+  const steps = 28;
+  for (let i = 1; i <= steps; i++) {
+    const k = (i / steps) * state.progress;
+    const p = routePoint(from, to, k);
+    donePath += ` L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  }
+  document.getElementById("routeDone").setAttribute("d", donePath);
+  document.getElementById("tankerSprite").setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+
+  const lightColors = {
+    idle: "#38bdf8",
+    loading: "#38bdf8",
+    sailing: "#22c55e",
+    paused: "#ef4444",
+    discharging: "#f59e0b"
+  };
+  document.getElementById("statusLight").setAttribute("fill", lightColors[state.mode] || "#38bdf8");
+
+  const remMiles = Math.max(0, miles * (1 - state.progress));
+  const etaHours = state.speed > 0 ? remMiles / state.speed : 0;
+  document.getElementById("kpiDist").textContent = `${miles.toLocaleString("ru-RU")} миль`;
+  document.getElementById("kpiProg").textContent = `${Math.round(state.progress * 100)} %`;
+  document.getElementById("kpiEta").textContent = `${etaHours.toFixed(1).replace(".", ",")} ч`;
+  document.getElementById("kpiFuel").textContent = `${state.fuelBurned.toFixed(1).replace(".", ",")} т`;
+
+  const pct = state.targetCargo > 0 ? Math.min(100, Math.round((state.cargo / state.targetCargo) * 100)) : 0;
+  document.getElementById("cargoNowText").textContent = `${Math.round(state.cargo).toLocaleString("ru-RU")} т / ${state.targetCargo.toLocaleString("ru-RU")} т (${pct} %)`;
+  document.getElementById("cargoBar").style.width = `${pct}%`;
+
+  const labels = {
+    idle: "Режим: ожидание команды",
+    loading: `Погрузка в порту ${from.name}`,
+    sailing: `В рейсе: ${from.name} → ${to.name} (${state.speed.toFixed(1).replace(".", ",")} уз)`,
+    paused: "Стоп-машина (дрейф / якорь)",
+    discharging: `Слив груза в терминал (${to.name})`
+  };
+  document.getElementById("phasePill").textContent = labels[state.mode];
+  renderPorts();
+}
+
+let lastTs = performance.now();
+function tick(now) {
+  const dt = Math.min(0.1, (now - lastTs) / 1000);
+  lastTs = now;
+
+  if (state.mode === "loading") {
+    state.cargo = Math.min(state.targetCargo, state.cargo + state.targetCargo * 0.22 * dt);
+    if (state.cargo >= state.targetCargo) {
+      state.mode = "idle";
+      addLog(`Погрузка завершена: на борту ${state.targetCargo.toLocaleString("ru-RU")} т.`);
+    }
+  } else if (state.mode === "sailing") {
+    const speedFactor = (state.speed / 13.5) * 0.085;
+    state.progress = Math.min(1, state.progress + speedFactor * dt);
+    const dailyBurn = 18 * ((state.speed / 13.5) ** 2.6);
+    state.fuelBurned += dailyBurn * (dt * 1.4);
+    if (state.progress >= 1) {
+      state.mode = "idle";
+      addLog(`Танкер прибыл в порт выгрузки ${getEndpoints().to.name}. Готов к сливу.`);
+    }
+  } else if (state.mode === "discharging") {
+    state.cargo = Math.max(0, state.cargo - state.targetCargo * 0.25 * dt);
+    if (state.cargo <= 0) {
+      state.mode = "idle";
+      addLog(`Слив завершён: танки пусты, партия передана в береговой терминал.`);
+    }
+  }
+
+  renderFrame();
+  requestAnimationFrame(tick);
+}
+
+document.getElementById("btnLoad").addEventListener("click", () => {
+  state.progress = 0;
+  state.mode = "loading";
+  addLog(`Открыты грузовые клапаны: идёт погрузка в порту ${getEndpoints().from.name}.`);
+});
+
+document.getElementById("btnSail").addEventListener("click", () => {
+  if (state.progress >= 1) state.progress = 0;
+  state.mode = "sailing";
+  addLog(`Дан ход ${state.speed.toFixed(1).replace(".", ",")} уз по маршруту ${getEndpoints().from.name} → ${getEndpoints().to.name}.`);
+});
+
+document.getElementById("btnPause").addEventListener("click", () => {
+  state.mode = "paused";
+  addLog("Команда «Стоп-машина»: танкер остановлен на текущей точке маршрута.");
+});
+
+document.getElementById("btnDischarge").addEventListener("click", () => {
+  state.progress = 1;
+  if (state.cargo <= 0) state.cargo = state.targetCargo;
+  state.mode = "discharging";
+  addLog(`Запущены грузовые насосы: слив партии в береговой терминал (${getEndpoints().to.name}).`);
+});
+
+document.getElementById("btnReverse").addEventListener("click", () => {
+  state.reverse = !state.reverse;
+  state.progress = 1 - state.progress;
+  addLog(`Маршрут развёрнут: теперь ${getEndpoints().from.name} → ${getEndpoints().to.name}.`);
+});
+
+document.getElementById("speedSlider").addEventListener("input", (e) => {
+  state.speed = Number(e.target.value);
+  document.getElementById("speedLabel").textContent = `${state.speed.toFixed(1).replace(".", ",")} уз`;
+});
+
+document.getElementById("cargoSlider").addEventListener("input", (e) => {
+  state.targetCargo = Number(e.target.value);
+  if (state.cargo > state.targetCargo) state.cargo = state.targetCargo;
+  document.getElementById("cargoTargetLabel").textContent = `${state.targetCargo.toLocaleString("ru-RU")} т`;
+});
+
+[loadSel, disSel].forEach(sel => {
+  sel.addEventListener("change", () => {
+    state.reverse = false;
+    state.progress = 0;
+    state.fuelBurned = 0;
+    addLog(`Новый маршрут: ${getEndpoints().from.name} → ${getEndpoints().to.name}.`);
+  });
+});
+
+addLog("Пульт готов. Нажмите «1. Погрузка в порту» или «2. Полный вперёд».");
+renderFrame();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

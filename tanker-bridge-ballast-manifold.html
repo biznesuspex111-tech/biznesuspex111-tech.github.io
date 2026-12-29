@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт танкера: ход, балласт, танки и стендер — Granit Marine Bunker</title>
+<style>
+  :root {
+    --bg: #0a121c;
+    --panel: #101c2b;
+    --panel2: #152538;
+    --border: #243d59;
+    --text: #eaf2fb;
+    --muted: #8ea6bf;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    padding: 12px;
+  }
+  .wrap { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 17px; font-weight: 700; }
+  header p { font-size: 12px; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 7px; }
+  .links a {
+    color: #dbeafe;
+    text-decoration: none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .links a:hover { border-color: var(--blue); }
+  .grid-top {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 980px) { .grid-top { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .card h2 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #dbeafe;
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #172b42;
+    border: 1px solid var(--border);
+    color: #93c5fd;
+  }
+  .badge.ok { border-color: var(--green); color: #bbf7d0; background: rgba(34,197,94,0.16); }
+  .badge.err { border-color: var(--red); color: #fecaca; background: rgba(239,68,68,0.22); }
+  .row-ctrl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 640px) { .row-ctrl { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .field label strong { color: var(--text); }
+  input[type="range"], select {
+    width: 100%;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  input[type="range"] { padding: 2px 0; border: none; background: transparent; accent-color: var(--blue); }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.btn:hover { border-color: #60a5fa; }
+  button.btn.on { background: rgba(56,189,248,0.22); border-color: var(--blue); color: #e0f2fe; }
+  button.btn.go { background: rgba(34,197,94,0.2); border-color: var(--green); color: #dcfce7; }
+  button.btn.warn { background: rgba(245,158,11,0.2); border-color: var(--amber); color: #fef3c7; }
+  button.btn.esd { background: rgba(239,68,68,0.28); border-color: var(--red); color: #fee2e2; }
+  .checks {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  @media (max-width: 560px) { .checks { grid-template-columns: 1fr; } }
+  .chk {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .chk input { accent-color: var(--green); width: 15px; height: 15px; }
+  svg#vesselSvg {
+    width: 100%;
+    min-width: 920px;
+    height: auto;
+    display: block;
+    background: #08121e;
+    border-radius: 8px;
+    border: 1px solid #1e344d;
+  }
+  .svg-scroll { overflow-x: auto; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 9px;
+  }
+  @media (max-width: 980px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .kpi span { display: block; font-size: 10.5px; color: var(--muted); }
+  .kpi strong { display: block; font-size: 14px; margin-top: 1px; }
+  .log {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    background: #08111b;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    height: 112px;
+    overflow-y: auto;
+    color: #cbd5e1;
+  }
+  .log div { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Пульт танкера: движение, балласт, грузовые танки и стендер (MLA)</h1>
+      <p>Управление ходом и рулём, выравнивание дифферента/крена балластом, погрузка и выдача груза на причальный стендер с прямой связью со вторым файлом терминала</p>
+    </div>
+    <div class="links">
+      <a href="./terminal-operator-pipes-map.html" target="_blank">Открыть пульт оператора терминала и НПЗ →</a>
+      <a href="./index.html">← Оглавление</a>
+    </div>
+  </header>
+
+  <div class="grid-top">
+    <section class="card">
+      <h2>Ходовой мостик и движение танкера <span class="badge" id="navState">У причала</span></h2>
+      <div class="row-ctrl">
+        <div class="field">
+          <label for="telegraph"><span>Машинный телеграф</span><strong id="speedTxt">0,0 уз</strong></label>
+          <input id="telegraph" type="range" min="-6" max="16" step="0.5" value="0">
+        </div>
+        <div class="field">
+          <label for="rudder"><span>Положение руля</span><strong id="rudderTxt">0° (прямо)</strong></label>
+          <input id="rudder" type="range" min="-35" max="35" step="5" value="0">
+        </div>
+        <div class="field">
+          <label for="gradeSel"><span>Сорт партии (при 15 °C)</span><strong id="densTxt">948 кг/м³</strong></label>
+          <select id="gradeSel">
+            <option value="VLSFO|948">VLSFO 0,5% S (948 кг/м³)</option>
+            <option value="DMA|842">DMA / LSMGO 0,1% S (842 кг/м³)</option>
+            <option value="HSFO|986">HSFO 3,5% S (986 кг/м³)</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn on" id="btnMoor" type="button">Швартовка у причала</button>
+        <button class="btn" id="btnUnmoor" type="button">Отдать швартовы (в море)</button>
+        <button class="btn" id="btnAutoTrim" type="button">Авто-выравнивание балластом</button>
+        <button class="btn" id="btnBallastIn" type="button">+ Принять балласт</button>
+        <button class="btn" id="btnBallastOut" type="button">− Откатать балласт</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Пост стендера (MLA) и чек-лист SSSCL / ISGOTT <span class="badge" id="linkBadge">Канал терминала: активен</span></h2>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="chkArm" checked> Стендер MLA и изолирующий фланец</label>
+        <label class="chk"><input type="checkbox" id="chkIgs" checked> Инертный газ (O₂ &lt; 5 % в танках)</label>
+        <label class="chk"><input type="checkbox" id="chkSsscl" checked> Чек-лист SSSCL подписан</label>
+        <label class="chk"><input type="checkbox" id="chkManifold"> Клапан манифольда открыт</label>
+      </div>
+      <div class="btns">
+        <button class="btn go" id="btnPumpStart" type="button">Пуск выдачи на стендер</button>
+        <button class="btn warn" id="btnTopping" type="button">Режим долива (25 %)</button>
+        <button class="btn" id="btnPumpStop" type="button">Стоп насосов</button>
+        <button class="btn esd" id="btnEsd" type="button">SHIP/SHORE ESD</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Схема корпуса танкера: грузовые танки (COT 1–4 P/S), балласт (WBT) и стендер на причал</h2>
+    <div class="svg-scroll">
+      <svg id="vesselSvg" viewBox="0 0 1200 330" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1200" height="330" fill="#08121e" rx="8"/>
+        <path d="M 75 88 L 930 88 Q 1030 88 1068 165 Q 1030 242 930 242 L 75 242 Q 48 242 48 165 Q 48 88 75 88 Z" fill="#13253a" stroke="#476c91" stroke-width="2.5"/>
+        <rect x="66" y="122" width="66" height="86" rx="6" fill="#233b54" stroke="#6488ad" stroke-width="1.5"/>
+        <text x="99" y="162" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">МОСТИК</text>
+        <text x="99" y="177" text-anchor="middle" fill="#94a3b8" font-size="9.5">и МО</text>
+
+        <g id="tanksLayer"></g>
+
+        <rect x="520" y="64" width="120" height="24" rx="5" fill="#1e354d" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="580" y="80" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="700">МАНИФОЛЬД</text>
+        <path id="armPipe" d="M 580 64 L 580 28 L 1095 28" fill="none" stroke="#334155" stroke-width="9" stroke-linecap="round"/>
+        <rect x="1085" y="10" width="102" height="44" rx="7" fill="#162940" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="1136" y="29" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">ПРИЧАЛ / ТРУБА</text>
+        <text id="armFlowTxt" x="1136" y="44" text-anchor="middle" fill="#7dd3fc" font-size="10">0 м³/ч</text>
+
+        <g transform="translate(1070,130)">
+          <rect x="0" y="0" width="116" height="122" rx="8" fill="#101f31" stroke="#2c4a68"/>
+          <text x="58" y="19" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">КУРС / ПОЗИЦИЯ</text>
+          <text id="hdgSvg" x="58" y="44" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">090°</text>
+          <text id="posSvg" x="58" y="66" text-anchor="middle" fill="#7dd3fc" font-size="11">X: 0,0 миль</text>
+          <text id="trimSvg" x="58" y="90" text-anchor="middle" fill="#fde68a" font-size="11">Дифф: 0,00 м</text>
+          <text id="heelSvg" x="58" y="109" text-anchor="middle" fill="#bbf7d0" font-size="11">Крен: 0,0°</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><span>Груз на борту</span><strong id="kpiMass">0 т</strong></div>
+      <div class="kpi"><span>Объём (15 °C)</span><strong id="kpiVol">0 м³</strong></div>
+      <div class="kpi"><span>Балласт (WBT)</span><strong id="kpiBallast">0 т</strong></div>
+      <div class="kpi"><span>Средняя осадка</span><strong id="kpiDraft">6,20 м</strong></div>
+      <div class="kpi"><span>Подача в стендер</span><strong id="kpiRate">0 м³/ч</strong></div>
+      <div class="kpi"><span>Давление манифольда</span><strong id="kpiPress">0,0 бар</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Вахтенный журнал судна и линии Ship/Shore</h2>
+    <div class="log" id="logBox"></div>
+  </section>
+</div>
+
+<script>
+const ch = ("BroadcastChannel" in window) ? new BroadcastChannel("granit_ship_shore_v1") : null;
+const STORAGE_KEY = "granit_ship_shore_state_v1";
+
+const state = {
+  moored: true,
+  speed: 0,
+  rudder: 0,
+  heading: 90,
+  miles: 0,
+  grade: "VLSFO",
+  density: 948,
+  pumping: false,
+  topping: false,
+  esd: false,
+  cargoTanks: [4200, 4200, 4500, 4500, 4100, 4100, 3900, 3900], // м³, макс 5000 каждый
+  ballastPort: 2600,
+  ballastStbd: 2600,
+  ballastFwd: 1400,
+  ballastAft: 1400,
+  flowM3h: 0
+};
+
+function log(msg) {
+  const box = document.getElementById("logBox");
+  const d = document.createElement("div");
+  d.textContent = `[${new Date().toTimeString().slice(0, 8)}] ${msg}`;
+  box.prepend(d);
+  while (box.children.length > 26) box.removeChild(box.lastChild);
+}
+
+function getChecks() {
+  return {
+    arm: document.getElementById("chkArm").checked,
+    igs: document.getElementById("chkIgs").checked,
+    ssscl: document.getElementById("chkSsscl").checked,
+    manifold: document.getElementById("chkManifold").checked
+  };
+}
+
+function publishState(deltaM3) {
+  const payload = {
+    source: "tanker",
+    ts: Date.now(),
+    moored: state.moored,
+    armConnected: getChecks().arm && state.moored,
+    sssclOk: getChecks().igs && getChecks().ssscl,
+    manifoldOpen: getChecks().manifold,
+    pumping: state.pumping,
+    esd: state.esd,
+    grade: state.grade,
+    density: state.density,
+    flowM3h: state.flowM3h,
+    deltaM3: deltaM3 || 0
+  };
+  if (ch) ch.postMessage(payload);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
+}
+
+if (ch) {
+  ch.onmessage = (ev) => {
+    const msg = ev.data || {};
+    if (msg.source !== "terminal") return;
+    if (msg.esd && !state.esd) {
+      state.esd = true;
+      state.pumping = false;
+      state.flowM3h = 0;
+      log("АВАРИЯ: получен сигнал ESD со стороны берегового терминала! Насосы остановлены.");
+    }
+    if (msg.autoStop) {
+      state.pumping = false;
+      state.flowM3h = 0;
+      log(`Терминал закрыл приём: ${msg.reason || "достигнут верхний уровень Hi-Hi"}.`);
+    }
+  };
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+
+function renderTanks() {
+  const layer = document.getElementById("tanksLayer");
+  layer.innerHTML = "";
+  const labels = ["COT 1P", "COT 2P", "COT 3P", "COT 4P", "COT 1S", "COT 2S", "COT 3S", "COT 4S"];
+  for (let col = 0; col < 4; col++) {
+    for (let row = 0; row < 2; row++) {
+      const idx = row * 4 + col;
+      const vol = state.cargoTanks[idx];
+      const pct = Math.max(0, Math.min(100, (vol / 5000) * 100));
+      const x = 165 + col * 188;
+      const y = row === 0 ? 104 : 172;
+      layer.appendChild(el("rect", { x, y, width: 174, height: 56, rx: 6, fill: "#0a1624", stroke: "#3b5b7d", "stroke-width": 1.4 }));
+      const w = (170 * pct) / 100;
+      layer.appendChild(el("rect", {
+        x: x + 2, y: y + 2, width: w, height: 52, rx: 4,
+        fill: state.grade === "DMA" ? "#0284c7" : (state.grade === "HSFO" ? "#b45309" : "#16a34a"),
+        opacity: "0.78"
+      }));
+      layer.appendChild(el("text", { x: x + 10, y: y + 24, fill: "#ffffff", "font-size": 11, "font-weight": 700 })).textContent = labels[idx];
+      layer.appendChild(el("text", { x: x + 10, y: y + 42, fill: "#e2e8f0", "font-size": 10.5 })).textContent = `${Math.round(vol)} м³ (${Math.round(pct)} %)`;
+    }
+  }
+}
+
+function updateUi() {
+  const totalVol = state.cargoTanks.reduce((a, b) => a + b, 0);
+  const totalMass = (totalVol * state.density) / 1000;
+  const totalBallast = state.ballastPort + state.ballastStbd + state.ballastFwd + state.ballastAft;
+  const draft = 5.4 + (totalMass + totalBallast) / 7200;
+
+  const portMass = (state.cargoTanks.slice(0, 4).reduce((a, b) => a + b, 0) * state.density) / 1000 + state.ballastPort;
+  const stbdMass = (state.cargoTanks.slice(4, 8).reduce((a, b) => a + b, 0) * state.density) / 1000 + state.ballastStbd;
+  const heel = (stbdMass - portMass) / 650;
+
+  const fwdMass = ((state.cargoTanks[0] + state.cargoTanks[4]) * state.density) / 1000 + state.ballastFwd;
+  const aftMass = ((state.cargoTanks[3] + state.cargoTanks[7]) * state.density) / 1000 + state.ballastAft;
+  const trim = (aftMass - fwdMass) / 2800;
+
+  document.getElementById("kpiMass").textContent = `${Math.round(totalMass).toLocaleString("ru-RU")} т`;
+  document.getElementById("kpiVol").textContent = `${Math.round(totalVol).toLocaleString("ru-RU")} м³`;
+  document.getElementById("kpiBallast").textContent = `${Math.round(totalBallast).toLocaleString("ru-RU")} т`;
+  document.getElementById("kpiDraft").textContent = `${draft.toFixed(2).replace(".", ",")} м`;
+  document.getElementById("kpiRate").textContent = `${Math.round(state.flowM3h).toLocaleString("ru-RU")} м³/ч`;
+  const press = state.flowM3h > 0 ? (1.8 + state.flowM3h / 520) : 0;
+  document.getElementById("kpiPress").textContent = `${press.toFixed(1).replace(".", ",")} бар`;
+
+  document.getElementById("armFlowTxt").textContent = `${Math.round(state.flowM3h)} м³/ч`;
+  document.getElementById("armPipe").setAttribute("stroke", state.esd ? "#ef4444" : (state.flowM3h > 0 ? "#22c55e" : (getChecks().arm && state.moored ? "#38bdf8" : "#334155")));
+
+  document.getElementById("hdgSvg").textContent = `${String(Math.round(((state.heading % 360) + 360) % 360)).padStart(3, "0")}°`;
+  document.getElementById("posSvg").textContent = `Путь: ${state.miles.toFixed(1).replace(".", ",")} миль`;
+  document.getElementById("trimSvg").textContent = `Дифф: ${trim >= 0 ? "+" : ""}${trim.toFixed(2).replace(".", ",")} м`;
+  document.getElementById("heelSvg").textContent = `Крен: ${heel >= 0 ? "+" : ""}${heel.toFixed(1).replace(".", ",")}°`;
+
+  const navBadge = document.getElementById("navState");
+  navBadge.textContent = state.esd ? "АВАРИЙНЫЙ ESD" : (state.moored ? "У причала (швартовы)" : `В море: ${state.speed.toFixed(1).replace(".", ",")} уз`);
+  navBadge.className = "badge " + (state.esd ? "err" : (state.moored ? "ok" : ""));
+  renderTanks();
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+
+  if (!state.moored && Math.abs(state.speed) > 0.05) {
+    state.heading += (state.rudder * 0.25) * (state.speed / 10) * dt;
+    state.miles += Math.abs(state.speed) * (dt * 0.08);
+  }
+
+  let deltaM3 = 0;
+  const c = getChecks();
+  if (state.pumping && !state.esd && state.moored && c.arm && c.igs && c.ssscl && c.manifold) {
+    const targetRate = state.topping ? 550 : 2200;
+    state.flowM3h = targetRate;
+    const req = (state.flowM3h / 3600) * dt * 160;
+    const avail = state.cargoTanks.reduce((a, b) => a + b, 0);
+    if (avail > 1) {
+      const move = Math.min(req, avail);
+      for (let i = 0; i < state.cargoTanks.length; i++) {
+        state.cargoTanks[i] = Math.max(0, state.cargoTanks[i] - move * (state.cargoTanks[i] / avail));
+      }
+      deltaM3 = move;
+    } else {
+      state.pumping = false;
+      state.flowM3h = 0;
+      log("Все грузовые танки зачищены (остаток 0 м³).");
+    }
+  } else {
+    state.flowM3h = 0;
+  }
+
+  if (deltaM3 > 0) publishState(deltaM3);
+  updateUi();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("telegraph").addEventListener("input", (e) => {
+  const v = Number(e.target.value);
+  if (state.moored && v !== 0) {
+    e.target.value = "0";
+    log("Блокировка: сначала отдайте швартовы и отсоедините стендер MLA.");
+    return;
+  }
+  state.speed = v;
+  document.getElementById("speedTxt").textContent = `${v.toFixed(1).replace(".", ",")} уз`;
+});
+
+document.getElementById("rudder").addEventListener("input", (e) => {
+  state.rudder = Number(e.target.value);
+  const side = state.rudder === 0 ? "прямо" : (state.rudder > 0 ? "правый борт" : "левый борт");
+  document.getElementById("rudderTxt").textContent = `${Math.abs(state.rudder)}° (${side})`;
+});
+
+document.getElementById("gradeSel").addEventListener("change", (e) => {
+  const [g, d] = e.target.value.split("|");
+  state.grade = g;
+  state.density = Number(d);
+  document.getElementById("densTxt").textContent = `${d} кг/м³`;
+  publishState(0);
+});
+
+document.getElementById("btnMoor").addEventListener("click", () => {
+  state.moored = true;
+  state.speed = 0;
+  document.getElementById("telegraph").value = "0";
+  document.getElementById("speedTxt").textContent = "0,0 уз";
+  log("Танкер ошвартован у причала терминала.");
+  publishState(0);
+});
+
+document.getElementById("btnUnmoor").addEventListener("click", () => {
+  if (getChecks().arm || state.pumping) {
+    log("Блокировка отхода: остановите насосы и снимите галочку «Стендер MLA».");
+    return;
+  }
+  state.moored = false;
+  log("Швартовы отданы, танкер вышел на открытую воду.");
+  publishState(0);
+});
+
+document.getElementById("btnAutoTrim").addEventListener("click", () => {
+  state.ballastPort = 2500;
+  state.ballastStbd = 2500;
+  state.ballastFwd = 1500;
+  state.ballastAft = 1500;
+  log("Балластная система выровняла крен и дифферент на ровный киль.");
+});
+
+document.getElementById("btnBallastIn").addEventListener("click", () => {
+  state.ballastPort = Math.min(4500, state.ballastPort + 350);
+  state.ballastStbd = Math.min(4500, state.ballastStbd + 350);
+  log("Принят забортный балласт в танки WBT (+700 т).");
+});
+
+document.getElementById("btnBallastOut").addEventListener("click", () => {
+  state.ballastPort = Math.max(400, state.ballastPort - 350);
+  state.ballastStbd = Math.max(400, state.ballastStbd - 350);
+  log("Откатан балласт из танков WBT (−700 т).");
+});
+
+document.getElementById("btnPumpStart").addEventListener("click", () => {
+  const c = getChecks();
+  if (state.esd) { log("Сбросьте аварийный ESD перед пуском."); return; }
+  if (!state.moored || !c.arm) { log("Пуск запрещён: танкер не ошвартован или стендер MLA не подключён."); return; }
+  if (!c.igs || !c.ssscl) { log("Пуск запрещён: не закрыт чек-лист SSSCL или нет инертного газа."); return; }
+  if (!c.manifold) { log("Пуск запрещён: откройте клапан манифольда."); return; }
+  state.pumping = true;
+  state.topping = false;
+  log(`Пуск грузовых насосов: подача ${state.grade} на стендер MLA.`);
+  publishState(0);
+});
+
+document.getElementById("btnTopping").addEventListener("click", () => {
+  state.topping = !state.topping;
+  log(state.topping ? "Включён режим замедления (долив 550 м³/ч)." : "Возврат к номинальной подаче (2 200 м³/ч).");
+});
+
+document.getElementById("btnPumpStop").addEventListener("click", () => {
+  state.pumping = false;
+  state.flowM3h = 0;
+  log("Грузовые насосы остановлены штатно.");
+  publishState(0);
+});
+
+document.getElementById("btnEsd").addEventListener("click", () => {
+  state.esd = !state.esd;
+  if (state.esd) {
+    state.pumping = false;
+    state.flowM3h = 0;
+    log("АКТИВИРОВАН SHIP/SHORE ESD: сигнал отправлен на береговой терминал!");
+  } else {
+    log("Линия SHIP/SHORE ESD восстановлена в дежурное состояние.");
+  }
+  publishState(0);
+});
+
+["chkArm", "chkIgs", "chkSsscl", "chkManifold"].forEach(id => {
+  document.getElementById(id).addEventListener("change", () => publishState(0));
+});
+
+log("Пульт танкера готов. Откройте «Клапан манифольда» и нажмите «Пуск выдачи на стендер».");
+publishState(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

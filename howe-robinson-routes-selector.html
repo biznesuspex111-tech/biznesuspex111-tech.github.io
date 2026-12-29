@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маршруты Howe Robinson Partners (21.12.2026) и подбор танкера — Granit Marine Bunker</title>
+<style>
+  :root {
+    --bg: #08101a;
+    --panel: #0f1b29;
+    --panel2: #152538;
+    --border: #243d59;
+    --text: #eaf2fb;
+    --muted: #8ea6bf;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    padding: 12px;
+  }
+  .wrap { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 11px; }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 17px; font-weight: 700; }
+  header p { font-size: 12px; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 7px; }
+  .links a {
+    color: #dbeafe;
+    text-decoration: none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .links a:hover { border-color: var(--blue); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .card h2 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #dbeafe;
+    margin-bottom: 9px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #172b42;
+    border: 1px solid var(--blue);
+    color: #bae6fd;
+  }
+  .selectors {
+    display: grid;
+    grid-template-columns: 1.15fr 2fr 1.1fr 1fr 1fr;
+    gap: 9px;
+  }
+  @media (max-width: 1100px) { .selectors { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .selectors { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  select, input[type="search"] {
+    width: 100%;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+  select:focus, input[type="search"]:focus { outline: none; border-color: var(--blue); }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  @media (max-width: 1050px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .kpi span { display: block; font-size: 10.5px; color: var(--muted); }
+  .kpi strong { display: block; font-size: 14px; margin-top: 2px; color: #f8fafc; }
+  .kpi small { display: block; font-size: 10.5px; color: #93c5fd; margin-top: 2px; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 11px;
+  }
+  @media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+  .table-wrap { overflow-x: auto; max-height: 410px; overflow-y: auto; border-radius: 8px; border: 1px solid #1d324a; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #1a2d42; text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: #132336; color: #93c5fd; font-weight: 700; z-index: 2; }
+  tr.row-item { cursor: pointer; }
+  tr.row-item:hover { background: rgba(56,189,248,0.12); }
+  tr.row-item.active { background: rgba(34,197,94,0.18); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill-cat {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #172b42;
+    color: #bae6fd;
+    border: 1px solid #2b4a6c;
+  }
+  .note { font-size: 11px; color: var(--muted); margin-top: 7px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Маршруты Howe Robinson Partners (21 December, 2026) и подбор танкера</h1>
+      <p>Полный выбор из 44 спотовых маршрутов (Crude, Product, Small Tanker), расчёт TCE с учётом типа судна (ECO / Non-ECO / Scrubber), углеродных издержек EU ETS и FuelEU и цен бункера по хабам</p>
+    </div>
+    <div class="links">
+      <a href="./dual-screen-tanker-2mla-terminal.html">Два экрана: Танкер ↔ Терминал</a>
+      <a href="./marine-fuel-refinery-map.html">Карта НПЗ</a>
+      <a href="./index.html">← Оглавление</a>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>
+      <span>Выбор маршрута и конфигурации танкера</span>
+      <span class="badge" id="countBadge">Маршрутов в отчёте: 44</span>
+    </h2>
+
+    <div class="selectors">
+      <div class="field">
+        <label for="classSel">Класс танкера / сегмент</label>
+        <select id="classSel"></select>
+      </div>
+      <div class="field">
+        <label for="routeSel">Маршрут Howe Robinson</label>
+        <select id="routeSel"></select>
+      </div>
+      <div class="field">
+        <label for="specSel">Исполнение танкера</label>
+        <select id="specSel">
+          <option value="eco">ECO (без скруббера)</option>
+          <option value="noneco">Non-ECO (без скруббера)</option>
+          <option value="scrubber">Non-ECO + Scrubber (премия HRP)</option>
+          <option value="scrubber_eco">Scrubber-ECO (премия HRP)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="hubSel">Бункерный хаб (21.12.2026)</label>
+        <select id="hubSel">
+          <option value="Fujairah">Fujairah</option>
+          <option value="Rotterdam" selected>Rotterdam</option>
+          <option value="Houston">Houston</option>
+          <option value="Singapore">Singapore</option>
+          <option value="Genoa">Genoa</option>
+          <option value="New York">New York</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="searchBox">Быстрый поиск</label>
+        <input id="searchBox" type="search" placeholder="TD3, TC2, Ras Tanura, Rotterdam...">
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <span>Партия и ставка</span>
+        <strong id="kCargo">—</strong>
+        <small id="kRate">—</small>
+      </div>
+      <div class="kpi">
+        <span>Спот TCE (выбранное судно)</span>
+        <strong id="kTce">—</strong>
+        <small id="kPrem">—</small>
+      </div>
+      <div class="kpi">
+        <span>Средний YTD TCE</span>
+        <strong id="kYtd">—</strong>
+        <small id="kDiff">—</small>
+      </div>
+      <div class="kpi">
+        <span>EU ETS / FuelEU Penalty</span>
+        <strong id="kCarbon">—</strong>
+        <small id="kCarbonNote">EUA: €85.75 / $91.69</small>
+      </div>
+      <div class="kpi">
+        <span>Бункер в хабе ($/т)</span>
+        <strong id="kBunker">—</strong>
+        <small id="kBunkerSub">—</small>
+      </div>
+      <div class="kpi">
+        <span>Тайм-чартер (12 мес / 3 г / 5 л)</span>
+        <strong id="kTc12">—</strong>
+        <small id="kTc35">—</small>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>
+        <span>Все маршруты отчёта (клик по строке выбирает маршрут и танкер)</span>
+        <span class="badge" id="shownBadge">44</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Класс</th>
+              <th>Маршрут</th>
+              <th>Груз</th>
+              <th class="num">WS / $LS</th>
+              <th class="num">TCE ECO</th>
+              <th class="num">TCE Non-ECO</th>
+              <th class="num">YTD ECO</th>
+            </tr>
+          </thead>
+          <tbody id="routesBody"></tbody>
+        </table>
+      </div>
+      <p class="note">Источник данных: Howe Robinson Partners Tanker Research, Daily Tanker Report от 21 December, 2026 (стр. 1–4).</p>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Паспорт выбранного класса танкера (S&amp;P и флот на 01.12.2026)</span>
+        <span class="badge" id="fleetClassBadge">VLCC</span>
+      </h2>
+      <div class="table-wrap" style="max-height: 220px;">
+        <table>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+      <h2 style="margin-top: 12px;">
+        <span>Цены бункера по 6 хабам ($/т, 21.12.2026)</span>
+      </h2>
+      <div class="table-wrap" style="max-height: 165px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Топливо</th>
+              <th class="num">Fujairah</th>
+              <th class="num">Rotterdam</th>
+              <th class="num">Houston</th>
+              <th class="num">Singapore</th>
+              <th class="num">Genoa</th>
+              <th class="num">New York</th>
+            </tr>
+          </thead>
+          <tbody id="bunkerBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const ROUTES = [
+  // VLCC
+  { seg: "Crude", cls: "VLCC", name: "TD3_C - Ras Tanura/Ningbo", cargo: "270kt", rate: "688.00", eco: 725117, nonEco: 717694, ytdEco: 604124, ytdNon: 596328 },
+  { seg: "Crude", cls: "VLCC", name: "TD15 - West Africa/Ningbo", cargo: "260kt", rate: "240.00", eco: 221148, nonEco: 213815, ytdEco: 225075, ytdNon: 217882 },
+  { seg: "Crude", cls: "VLCC", name: "TD22 - Galveston/Ningbo", cargo: "270kt", rate: "$29.30m", eco: 216901, nonEco: 210113, ytdEco: 197137, ytdNon: 190512 },
+  { seg: "Crude", cls: "VLCC", name: "Galveston/Rotterdam", cargo: "270kt", rate: "$16.50m", eco: 353603, nonEco: 345937, ytdEco: 255446, ytdNon: 247641, etsEco: 7059, etsNon: 8495, feuEco: 1078, feuNon: 1442 },
+  { seg: "Crude", cls: "VLCC", name: "Angra Dos Reis/Qingdao", cargo: "260kt", rate: "230.00", eco: 220111, nonEco: 212794, ytdEco: 222695, ytdNon: 215539 },
+  { seg: "Crude", cls: "VLCC", name: "TD34 - Gulf of Oman/China", cargo: "270kt", rate: "267.00", eco: 263190, nonEco: 255846, ytdEco: 350903, ytdNon: 344602 },
+  // Suezmax
+  { seg: "Crude", cls: "Suezmax", name: "TD6 - CPC/Augusta", cargo: "135kt", rate: "470.00", eco: 347845, nonEco: 341593, ytdEco: 289465, ytdNon: 283100, etsEco: 4884, etsNon: 6054, feuEco: 834, feuNon: 890 },
+  { seg: "Crude", cls: "Suezmax", name: "TD20 - Bonny Offshore/Rotterdam", cargo: "130kt", rate: "298.90", eco: 158331, nonEco: 155206, ytdEco: 163001, ytdNon: 159587, etsEco: 5252, etsNon: 6026, feuEco: 912, feuNon: 1050 },
+  { seg: "Crude", cls: "Suezmax", name: "TD23 - Basrah/Lavera - Cape", cargo: "140kt", rate: "868.00", eco: 578419, nonEco: 575250, ytdEco: 320433, ytdNon: 317095, etsEco: 5205, etsNon: 5792, feuEco: 897, feuNon: 1054 },
+  { seg: "Crude", cls: "Suezmax", name: "TD33 - Corpus Christi / Rotterdam", cargo: "145kt", rate: "282.50", eco: 175509, nonEco: 171725, ytdEco: 164977, ytdNon: 160986 },
+  { seg: "Crude", cls: "Suezmax", name: "USG/Singapore - Cape", cargo: "145kt", rate: "$20.00m", eco: 170896, nonEco: 168164, ytdEco: 122625, ytdNon: 119950 },
+  { seg: "Crude", cls: "Suezmax", name: "TD27 - Guyana/Rotterdam", cargo: "130kt", rate: "295.00", eco: 152658, nonEco: 149040, ytdEco: 162654, ytdNon: 158931, etsEco: 5272, etsNon: 6079, feuEco: 916, feuNon: 1050 },
+  // Aframax
+  { seg: "Crude", cls: "Aframax", name: "TD7 - HoundPoint/Wilhelmshaven", cargo: "80kt", rate: "355.00", eco: 273652, nonEco: 260437, ytdEco: 155705, ytdNon: 141061, etsEco: 4069, etsNon: 7075, feuEco: 542, feuNon: 942 },
+  { seg: "Crude", cls: "Aframax", name: "TD8 - Mina Al Ahmadi/Singapore", cargo: "80kt", rate: "972.00", eco: 301376, nonEco: 295929, ytdEco: 159897, ytdNon: 154149 },
+  { seg: "Crude", cls: "Aframax", name: "TD9 - Covenas/Corpus Christi", cargo: "70kt", rate: "585.00", eco: 189848, nonEco: 182038, ytdEco: 131024, ytdNon: 122874 },
+  { seg: "Crude", cls: "Aframax", name: "TD14 - Seria/Brisbane", cargo: "80kt", rate: "359.00", eco: 103570, nonEco: 98022, ytdEco: 74765, ytdNon: 69391 },
+  { seg: "Crude", cls: "Aframax", name: "TD19 - Ceyhan/Lavera", cargo: "80kt", rate: "435.00", eco: 192424, nonEco: 181398, ytdEco: 144623, ytdNon: 133286, etsEco: 4184, etsNon: 5980, feuEco: 557, feuNon: 796 },
+  { seg: "Crude", cls: "Aframax", name: "TD25 - Houston/Rotterdam", cargo: "70kt", rate: "530.00", eco: 166163, nonEco: 160591, ytdEco: 118695, ytdNon: 112966, etsEco: 4187, etsNon: 5353, feuEco: 692, feuNon: 935 },
+  { seg: "Crude", cls: "Aframax", name: "TD26 - Cayo Arcas/Houston", cargo: "70kt", rate: "597.50", eco: 215587, nonEco: 204317, ytdEco: 152545, ytdNon: 140536 },
+  { seg: "Crude", cls: "Aframax", name: "TD28 - Vancouver/Ningbo", cargo: "80kt", rate: "$6.85m", eco: 134791, nonEco: 129564, ytdEco: 102079, ytdNon: 96886 },
+  // Panamax
+  { seg: "Crude", cls: "Panamax", name: "TD12 - Antwerp/Houston", cargo: "55kt", rate: "320.00", eco: 76930, nonEco: 71031, ytdEco: 48142, ytdNon: 42087, etsEco: 2688, etsNon: 3464, feuEco: 430, feuNon: 628 },
+  { seg: "Crude", cls: "Panamax", name: "TD21 - Mamonal/Houston", cargo: "50kt", rate: "708.00", eco: 157495, nonEco: 149325, ytdEco: 93018, ytdNon: 84417 },
+  // DPP MR/Handy
+  { seg: "Crude", cls: "DPP MR/Handy", name: "X-Med", cargo: "30kt", rate: "545.00", eco: 97392, nonEco: 87345, ytdEco: 54780, ytdNon: 44521, etsEco: 4419, etsNon: 6870, feuEco: 641, feuNon: 945 },
+  { seg: "Crude", cls: "DPP MR/Handy", name: "Baltic/UKC", cargo: "45kt", rate: "515.00", eco: 157233, nonEco: 148914, ytdEco: 72753, ytdNon: 63286, etsEco: 4433, etsNon: 6876, feuEco: 590, feuNon: 916 },
+  // LR2
+  { seg: "Product", cls: "LR2", name: "TC1 - Ras Tanura/Yokohama", cargo: "75kt", rate: "1075.00", eco: 319599, nonEco: 314730, ytdEco: 162810, ytdNon: 157673 },
+  { seg: "Product", cls: "LR2", name: "Triangulation - AG-UKC / Med-Jap - Cape", cargo: "—", rate: "—", eco: 194424, nonEco: 189525, ytdEco: 119905, ytdNon: 114857, etsEco: 4190, etsNon: 5035, feuEco: 710, feuNon: 931 },
+  { seg: "Product", cls: "LR2", name: "TC20 - Jubail/Rotterdam - Cape", cargo: "90kt", rate: "$20.00m", eco: 204481, nonEco: 199468, ytdEco: 103805, ytdNon: 98523, etsEco: 4173, etsNon: 5108, feuEco: 726, feuNon: 940 },
+  { seg: "Product", cls: "LR2", name: "TC15 - Skikda/Chiba", cargo: "80kt", rate: "$9.50m", eco: 63852, nonEco: 59599, ytdEco: 59870, ytdNon: 55303 },
+  // LR1
+  { seg: "Product", cls: "LR1", name: "TC5 - Ras Tanura/Yokohama", cargo: "55kt", rate: "1020.00", eco: 220666, nonEco: 215564, ytdEco: 123668, ytdNon: 118284 },
+  { seg: "Product", cls: "LR1", name: "TC8 - Jubail/Rotterdam - Cape", cargo: "65kt", rate: "$15.00m", eco: 155166, nonEco: 149821, ytdEco: 81748, ytdNon: 76116, etsEco: 2776, etsNon: 3783, feuEco: 458, feuNon: 695 },
+  { seg: "Product", cls: "LR1", name: "Triangulation - SKorea-SG / AG-Jap", cargo: "—", rate: "—", eco: 228741, nonEco: 222985, ytdEco: 131121, ytdNon: 125297 },
+  // CPP MR/Handy
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC2 - Rotterdam/New York", cargo: "37kt", rate: "178.00", eco: 18436, nonEco: 12771, ytdEco: 16560, ytdNon: 10390, etsEco: 2233, etsNon: 2926, feuEco: 327, feuNon: 468 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC6 - Skikda/Lavera", cargo: "30kt", rate: "410.00", eco: 85219, nonEco: 73082, ytdEco: 55128, ytdNon: 42724, etsEco: 1821, etsNon: 4187, feuEco: 300, feuNon: 557 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC14 - Houston/Amsterdam", cargo: "38kt", rate: "480.00", eco: 80370, nonEco: 75200, ytdEco: 44955, ytdNon: 39599, etsEco: 2376, etsNon: 3417, feuEco: 361, feuNon: 573 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "Triangulation - TC2/TC14", cargo: "—", rate: "—", eco: 86693, nonEco: 81094, ytdEco: 54936, ytdNon: 48934, etsEco: 2410, etsNon: 3320, feuEco: 340, feuNon: 538 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC7 - Singapore/Sydney", cargo: "35kt", rate: "455.00", eco: 57457, nonEco: 52648, ytdEco: 41856, ytdNon: 37199 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC10 - Yeosu/Los Angeles", cargo: "40kt", rate: "$3.85m", eco: 71737, nonEco: 66744, ytdEco: 43124, ytdNon: 37944 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC11 - Yeosu/Singapore", cargo: "40kt", rate: "$1.75m", eco: 61109, nonEco: 55750, ytdEco: 32871, ytdNon: 27680 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC12 - Sikka/Chiba", cargo: "35kt", rate: "416.00", eco: 48534, nonEco: 43960, ytdEco: 30251, ytdNon: 25424 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC17 - Jubail/Dar es Salaam", cargo: "35kt", rate: "905.00", eco: 119529, nonEco: 114392, ytdEco: 76126, ytdNon: 70706 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC22 - Yeosu/Botany Bay", cargo: "35kt", rate: "540.00", eco: 68114, nonEco: 63323, ytdEco: 40920, ytdNon: 36280 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "SKorea/Japan - Round Voyage", cargo: "35kt", rate: "$0.95m", eco: 66318, nonEco: 59818, ytdEco: 48678, ytdNon: 42383 },
+  { seg: "Product", cls: "CPP MR/Handy", name: "TC23 - Amsterdam/ Le Havre", cargo: "30kt", rate: "345.00", eco: 67834, nonEco: 57094, ytdEco: 52006, ytdNon: 40105, etsEco: 3134, etsNon: 6247, feuEco: 417, feuNon: 832 },
+  // Intermediate
+  { seg: "Small", cls: "Intermediate", name: "TC25 - Rotterdam/Thames", cargo: "15kt", rate: "$0.36m", eco: 55512, nonEco: 52608, ytdEco: 34839, ytdNon: 31659, etsEco: 1155, etsNon: 1529, feuEco: 154, feuNon: 204 },
+  { seg: "Small", cls: "Intermediate", name: "TC26 - Karsto/Rotterdam", cargo: "12.5kt", rate: "$0.44m", eco: 40026, nonEco: 34050, ytdEco: 27760, ytdNon: 21210, etsEco: 3406, etsNon: 5161, feuEco: 454, feuNon: 687 },
+  { seg: "Small", cls: "Intermediate", name: "TD30 - Immingham/Rotterdam", cargo: "15kt", rate: "$0.37m", eco: 40019, nonEco: 35949, ytdEco: 23692, ytdNon: 19233, etsEco: 1753, etsNon: 2396, feuEco: 234, feuNon: 319 },
+  { seg: "Small", cls: "Intermediate", name: "TD31 - Port Jerome/Rotterdam", cargo: "15kt", rate: "$0.40m", eco: 34861, nonEco: 30022, ytdEco: 22592, ytdNon: 17290, etsEco: 3195, etsNon: 4616, feuEco: 426, feuNon: 615 }
+];
+
+const PREMIUMS = {
+  "VLCC": { eco: 7300, scrubber: 10000, scrubber_eco: 15600 },
+  "Suezmax": { eco: 3800, scrubber: 5100, scrubber_eco: 8500 },
+  "Aframax": { eco: 8100, scrubber: 4000, scrubber_eco: 11600 },
+  "LR2": { eco: 4900, scrubber: 7000, scrubber_eco: 10900 },
+  "LR1": { eco: 5100, scrubber: 3900, scrubber_eco: 8100 },
+  "CPP MR/Handy": { eco: 5200, scrubber: 3400, scrubber_eco: 7800 },
+  "DPP MR/Handy": { eco: 5200, scrubber: 3400, scrubber_eco: 7800 }
+};
+
+const FLEET = {
+  "VLCC": { tc12: "$180,000 / $195,000", tc3: "$80,000 / $90,000", tc5: "$65,000 / $72,500", fleet: "923 судна", ob: "419 (45%)", nb: "SKorea $140.0m / China $130.0m", resale: "$245.0m / 5Y $220.0m / 10Y $195.0m" },
+  "Suezmax": { tc12: "$135,000 / $105,000", tc3: "$55,000 / $65,000", tc5: "$40,000 / $50,000", fleet: "667 судов", ob: "260 (39%)", nb: "SKorea $91.0m / China $85.0m", resale: "$175.0m / 5Y $150.0m / 10Y $130.0m" },
+  "Aframax": { tc12: "$77,500 / $85,000", tc3: "$40,000 / $45,000", tc5: "$32,500 / $40,000", fleet: "624 судна", ob: "40 (6%)", nb: "SKorea $79.0m / China $73.0m", resale: "$112.5m / 5Y $95.0m / 10Y $80.0m" },
+  "Panamax": { tc12: "— (нет отдельной строки TC)", tc3: "—", tc5: "—", fleet: "54 судна", ob: "6 (11%)", nb: "—", resale: "15+ лет: 43 / 20+ лет: 27" },
+  "LR2": { tc12: "$80,000 / $95,000", tc3: "$38,000 / $48,000", tc5: "$32,000 / $37,000", fleet: "619 судов", ob: "331 (53%)", nb: "SKorea $81.0m / China $75.0m", resale: "$114.5m / 5Y $97.0m / 10Y $82.0m" },
+  "LR1": { tc12: "$61,500 / $65,000", tc3: "$32,500 / $35,000", tc5: "$28,750 / $31,500", fleet: "410 судов", ob: "64 (16%)", nb: "SKorea $57.0m / China $55.0m", resale: "$85.0m / 5Y $75.0m / 10Y $65.0m" },
+  "CPP MR/Handy": { tc12: "MR $36,000 / $39,000 (Handy $32k/$34k)", tc3: "MR $23,000 / $24,500", tc5: "MR $20,500 / $23,500", fleet: "MR 1 939 / Handy 842", ob: "MR 425 (22%) / Handy 101 (12%)", nb: "MR SKorea $54.0m / China $46.0m", resale: "MR Resale $65.0m / 5Y $55.0m" },
+  "DPP MR/Handy": { tc12: "MR $36,000 / $39,000 (Handy $32k/$34k)", tc3: "MR $23,000 / $24,500", tc5: "MR $20,500 / $23,500", fleet: "MR 1 939 / Handy 842", ob: "MR 425 (22%) / Handy 101 (12%)", nb: "MR SKorea $54.0m / China $46.0m", resale: "MR Resale $65.0m / 5Y $55.0m" },
+  "Intermediate": { tc12: "Handy $32,000 / $34,000", tc3: "$22,000 / $25,500", tc5: "$20,000 / $23,500", fleet: "842 (сегмент Handy)", ob: "101 (12%)", nb: "SKorea $46.0m / China $42.0m", resale: "Resale $55.0m / 5Y $50.0m" }
+};
+
+const BUNKERS = {
+  HSFO: { Fujairah: 550, Rotterdam: 557, Houston: 531, Singapore: 568, Genoa: 489, "New York": 537 },
+  VLSFO: { Fujairah: 774, Rotterdam: 631, Houston: 717, Singapore: 784, Genoa: 717, "New York": 784 },
+  LSMGO: { Fujairah: 1307, Rotterdam: 1001, Houston: 1022, Singapore: 963, Genoa: 1246, "New York": 1109 }
+};
+
+document.getElementById("countBadge").textContent = `Маршрутов в отчёте: ${ROUTES.length}`;
+
+const classSel = document.getElementById("classSel");
+const routeSel = document.getElementById("routeSel");
+const specSel = document.getElementById("specSel");
+const hubSel = document.getElementById("hubSel");
+const searchBox = document.getElementById("searchBox");
+
+const classes = ["Все классы", ...new Set(ROUTES.map(r => r.cls))];
+classSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join("");
+
+let selectedIndex = 0;
+
+function usd(v) {
+  return v == null ? "—" : "$" + Math.round(v).toLocaleString("en-US");
+}
+
+function getFiltered() {
+  const c = classSel.value;
+  const q = searchBox.value.trim().toLowerCase();
+  return ROUTES.map((r, i) => ({ r, i })).filter(({ r }) => {
+    if (c !== "Все классы" && r.cls !== c) return false;
+    if (q && !(r.name + " " + r.cls + " " + r.cargo).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function populateRouteSelect() {
+  const list = getFiltered();
+  routeSel.innerHTML = list.map(({ r, i }) => `<option value="${i}">[${r.cls}] ${r.name} (${r.cargo})</option>`).join("");
+  if (list.length && !list.some(x => x.i === selectedIndex)) {
+    selectedIndex = list[0].i;
+  }
+  routeSel.value = String(selectedIndex);
+  document.getElementById("shownBadge").textContent = String(list.length);
+  renderTable(list);
+  renderDetails();
+}
+
+function renderTable(list) {
+  const tb = document.getElementById("routesBody");
+  tb.innerHTML = list.map(({ r, i }) => `
+    <tr class="row-item ${i === selectedIndex ? "active" : ""}" data-idx="${i}">
+      <td><span class="pill-cat">${r.cls}</span></td>
+      <td><strong>${r.name}</strong></td>
+      <td>${r.cargo}</td>
+      <td class="num">${r.rate}</td>
+      <td class="num">${usd(r.eco)}</td>
+      <td class="num">${usd(r.nonEco)}</td>
+      <td class="num">${usd(r.ytdEco)}</td>
+    </tr>
+  `).join("");
+  tb.querySelectorAll("tr.row-item").forEach(tr => {
+    tr.addEventListener("click", () => {
+      selectedIndex = Number(tr.dataset.idx);
+      routeSel.value = String(selectedIndex);
+      renderTable(list);
+      renderDetails();
+    });
+  });
+}
+
+function renderDetails() {
+  const r = ROUTES[selectedIndex];
+  const spec = specSel.value;
+  const hub = hubSel.value;
+  const premObj = PREMIUMS[r.cls];
+
+  let spot = r.eco;
+  let premNote = "База отчёта HRP (ECO)";
+  if (spec === "noneco") {
+    spot = r.nonEco;
+    premNote = "База отчёта HRP (Non-ECO)";
+  } else if (spec === "scrubber") {
+    const p = premObj ? premObj.scrubber : 0;
+    spot = r.nonEco + p;
+    premNote = p ? `Non-ECO + премия Scrubber (${usd(p)}/сут)` : "Нет отдельной премии HRP для класса";
+  } else if (spec === "scrubber_eco") {
+    const p = premObj ? premObj.scrubber_eco : 0;
+    spot = r.nonEco + p;
+    premNote = p ? `Non-ECO + премия Scrubber-ECO (${usd(p)}/сут)` : "Нет отдельной премии HRP для класса";
+  }
+
+  const ytd = (spec === "eco" || spec === "scrubber_eco") ? r.ytdEco : r.ytdNon;
+  const diff = spot - ytd;
+
+  document.getElementById("kCargo").textContent = `${r.cargo} (${r.cls})`;
+  document.getElementById("kRate").textContent = `WS / $LS: ${r.rate}`;
+  document.getElementById("kTce").textContent = `${usd(spot)}/сут`;
+  document.getElementById("kPrem").textContent = premNote;
+  document.getElementById("kYtd").textContent = `${usd(ytd)}/сут`;
+  document.getElementById("kDiff").textContent = `${diff >= 0 ? "+" : ""}${usd(diff)}/сут к YTD`;
+
+  if (r.etsEco != null) {
+    const ets = (spec === "eco" || spec === "scrubber_eco") ? r.etsEco : r.etsNon;
+    const feu = (spec === "eco" || spec === "scrubber_eco") ? r.feuEco : r.feuNon;
+    document.getElementById("kCarbon").textContent = `${usd(ets)} / ${usd(feu)} в сут`;
+  } else {
+    document.getElementById("kCarbon").textContent = "Не приведено в HRP";
+  }
+
+  document.getElementById("kBunker").textContent = `VLSFO $${BUNKERS.VLSFO[hub]}`;
+  document.getElementById("kBunkerSub").textContent = `${hub}: HSFO $${BUNKERS.HSFO[hub]} · LSMGO $${BUNKERS.LSMGO[hub]}`;
+
+  const fl = FLEET[r.cls];
+  document.getElementById("fleetClassBadge").textContent = r.cls;
+  document.getElementById("kTc12").textContent = fl.tc12;
+  document.getElementById("kTc35").textContent = `3Y: ${fl.tc3} · 5Y: ${fl.tc5}`;
+
+  document.getElementById("fleetBody").innerHTML = `
+    <tr><th>Флот (на 01.12.2026)</th><td>${fl.fleet}</td></tr>
+    <tr><th>Портфель заказов (Orderbook)</th><td>${fl.ob}</td></tr>
+    <tr><th>Новострой (NB)</th><td>${fl.nb}</td></tr>
+    <tr><th>Вторичный рынок (S&amp;P)</th><td>${fl.resale}</td></tr>
+    <tr><th>12 мес TC (Non-Eco / Eco)</th><td>${fl.tc12}</td></tr>
+    <tr><th>3 года TC (Non-Eco / Eco)</th><td>${fl.tc3}</td></tr>
+    <tr><th>5 лет TC (Non-Eco / Eco)</th><td>${fl.tc5}</td></tr>
+  `;
+}
+
+document.getElementById("bunkerBody").innerHTML = Object.entries(BUNKERS).map(([fuel, row]) => `
+  <tr>
+    <td><strong>${fuel}</strong></td>
+    <td class="num">$${row.Fujairah}</td>
+    <td class="num">$${row.Rotterdam}</td>
+    <td class="num">$${row.Houston}</td>
+    <td class="num">$${row.Singapore}</td>
+    <td class="num">$${row.Genoa}</td>
+    <td class="num">$${row["New York"]}</td>
+  </tr>
+`).join("");
+
+classSel.addEventListener("change", populateRouteSelect);
+searchBox.addEventListener("input", populateRouteSelect);
+routeSel.addEventListener("change", () => {
+  selectedIndex = Number(routeSel.value);
+  renderTable(getFiltered());
+  renderDetails();
+});
+specSel.addEventListener("change", renderDetails);
+hubSel.addEventListener("change", renderDetails);
+
+populateRouteSelect();
+</script>
+</body>
+</html>

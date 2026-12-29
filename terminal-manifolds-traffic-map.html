@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Схема налива и переключения терминалов со светофорами — Granit Marine Bunker</title>
+<style>
+  :root {
+    --bg: #0b1420;
+    --panel: #111f30;
+    --panel2: #162940;
+    --border: #25405d;
+    --text: #ecf3fb;
+    --muted: #8ea6bf;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 14px;
+  }
+  .wrap {
+    max-width: 1460px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nav-link {
+    text-decoration: none;
+    color: #dbeafe;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .nav-link:hover { border-color: var(--blue); }
+  .toolbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.route-btn {
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.route-btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--blue);
+    color: #e0f2fe;
+  }
+  button.route-btn.start {
+    background: rgba(34, 197, 94, 0.2);
+    border-color: var(--green);
+    color: #dcfce7;
+  }
+  button.route-btn.stop {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: var(--red);
+    color: #fee2e2;
+  }
+  .sliders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .slider-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 195px;
+  }
+  .slider-item label {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .slider-item label strong { color: var(--text); }
+  input[type="range"] { accent-color: var(--blue); cursor: pointer; }
+  .diagram-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    overflow-x: auto;
+  }
+  svg#manifoldSvg {
+    width: 100%;
+    min-width: 1080px;
+    height: auto;
+    display: block;
+    background: #0a1522;
+    border-radius: 8px;
+  }
+  @keyframes pipeFlow {
+    to { stroke-dashoffset: -28; }
+  }
+  .flow-anim {
+    stroke-dasharray: 8 20;
+    animation: pipeFlow 1.05s linear infinite;
+  }
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+  }
+  .legend-row span { display: inline-flex; align-items: center; gap: 7px; }
+  .lamp { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Интерактивная схема налива и переключения терминалов со светофорами</h1>
+      <p>Задайте объём подачи топлива и переключайте кнопки линий: видно, какой терминал наполняется, куда перекачивается топливо и какой горит светофор (зелёный / синий / красный)</p>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="./tanker-route-control-simulator.html">← Пульт управления танкером</a>
+      <a class="nav-link" href="./index.html">Оглавление</a>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="btn-group">
+      <button class="route-btn active" data-mode="IN_A" type="button">Вход → Терминал A</button>
+      <button class="route-btn" data-mode="IN_B" type="button">Вход → Терминал B</button>
+      <button class="route-btn" data-mode="A_TO_B" type="button">Перекачка A → B</button>
+      <button class="route-btn" data-mode="B_TO_C" type="button">Перекачка B → C</button>
+      <button class="route-btn start" id="btnTogglePump" type="button">Пуск потока</button>
+      <button class="route-btn stop" id="btnReset" type="button">Сброс уровней</button>
+    </div>
+
+    <div class="sliders">
+      <div class="slider-item">
+        <label for="batchSlider"><span>Объём подачи</span><strong id="batchVal">12 000 м³</strong></label>
+        <input id="batchSlider" type="range" min="2000" max="25000" step="1000" value="12000">
+      </div>
+      <div class="slider-item">
+        <label for="rateSlider"><span>Скорость насоса</span><strong id="rateVal">1 800 м³/ч</strong></label>
+        <input id="rateSlider" type="range" min="400" max="3600" step="200" value="1800">
+      </div>
+    </div>
+  </section>
+
+  <div class="diagram-card">
+    <svg id="manifoldSvg" viewBox="0 0 1280 480" xmlns="http://www.w3.org/2000/svg">
+      <rect width="1280" height="480" fill="#0a1522" rx="8"/>
+
+      <g>
+        <rect x="28" y="185" width="165" height="106" rx="10" fill="#13253a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="110" y="218" text-anchor="middle" fill="#bae6fd" font-size="11.5" font-weight="700">ВХОДНОЙ КОЛЛЕКТОР</text>
+        <text x="110" y="242" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">Приём партии</text>
+        <text id="inBatchText" x="110" y="266" text-anchor="middle" fill="#7dd3fc" font-size="12.5" font-weight="700">Осталось: 12 000 м³</text>
+      </g>
+
+      <path id="pipeInA" d="M 193 220 L 290 220 L 290 125 L 365 125" fill="none" stroke="#2c445e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="pipeInAFlow" d="M 193 220 L 290 220 L 290 125 L 365 125" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pipeInB" d="M 193 255 L 650 255 L 650 125 L 685 125" fill="none" stroke="#2c445e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="pipeInBFlow" d="M 193 255 L 650 255 L 650 125 L 685 125" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pipeAB" d="M 575 315 L 685 315" fill="none" stroke="#2c445e" stroke-width="10" stroke-linecap="round"/>
+      <path id="pipeABFlow" d="M 575 315 L 685 315" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pipeBC" d="M 895 315 L 1005 315" fill="none" stroke="#2c445e" stroke-width="10" stroke-linecap="round"/>
+      <path id="pipeBCFlow" d="M 895 315 L 1005 315" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <g id="terminalsLayer"></g>
+    </svg>
+  </div>
+
+  <div class="legend-row">
+    <span><i class="lamp" style="background:#22c55e"></i><strong>Зелёный:</strong> идёт активный налив в резервуар</span>
+    <span><i class="lamp" style="background:#38bdf8"></i><strong>Синий:</strong> резервуар отдаёт топливо на соседний терминал (или в ожидании)</span>
+    <span><i class="lamp" style="background:#ef4444"></i><strong>Красный:</strong> задвижка закрыта / достигнут верхний уровень (≥ 95 %)</span>
+  </div>
+</div>
+
+<script>
+const TERMINALS = [
+  { id: "A", name: "Терминал A", sub: "Северный парк (VLSFO)", x: 365, cap: 20000, vol: 6000 },
+  { id: "B", name: "Терминал B", sub: "Центральный парк (VLSFO)", x: 685, cap: 20000, vol: 4500 },
+  { id: "C", name: "Терминал C", sub: "Отгрузочный причал", x: 1005, cap: 20000, vol: 2000 }
+];
+
+let activeMode = "IN_A";
+let running = true;
+let batchRemaining = 12000;
+let pumpRate = 1800;
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
+function getSignalColor(term) {
+  const pct = (term.vol / term.cap) * 100;
+  if (pct >= 95) return "#ef4444";
+  if (!running) {
+    if ((activeMode === "IN_A" && term.id === "A") ||
+        (activeMode === "IN_B" && term.id === "B") ||
+        (activeMode === "A_TO_B" && (term.id === "A" || term.id === "B")) ||
+        (activeMode === "B_TO_C" && (term.id === "B" || term.id === "C"))) {
+      return "#38bdf8";
+    }
+    return "#ef4444";
+  }
+  if ((activeMode === "IN_A" && term.id === "A" && batchRemaining > 0) ||
+      (activeMode === "IN_B" && term.id === "B" && batchRemaining > 0) ||
+      (activeMode === "A_TO_B" && term.id === "B") ||
+      (activeMode === "B_TO_C" && term.id === "C")) {
+    return "#22c55e";
+  }
+  if ((activeMode === "A_TO_B" && term.id === "A") ||
+      (activeMode === "B_TO_C" && term.id === "B")) {
+    return "#38bdf8";
+  }
+  return "#ef4444";
+}
+
+function setPipe(idBase, idFlow, isOn, color) {
+  const base = document.getElementById(idBase);
+  const flow = document.getElementById(idFlow);
+  base.setAttribute("stroke", isOn ? color : "#2c445e");
+  flow.setAttribute("opacity", isOn ? "0.8" : "0");
+  flow.classList.toggle("flow-anim", isOn);
+}
+
+function renderDiagram() {
+  document.getElementById("inBatchText").textContent = `Осталось: ${Math.round(batchRemaining).toLocaleString("ru-RU")} м³`;
+
+  setPipe("pipeInA", "pipeInAFlow", running && activeMode === "IN_A" && batchRemaining > 0, "#22c55e");
+  setPipe("pipeInB", "pipeInBFlow", running && activeMode === "IN_B" && batchRemaining > 0, "#22c55e");
+  setPipe("pipeAB", "pipeABFlow", running && activeMode === "A_TO_B", "#38bdf8");
+  setPipe("pipeBC", "pipeBCFlow", running && activeMode === "B_TO_C", "#38bdf8");
+
+  const layer = document.getElementById("terminalsLayer");
+  layer.innerHTML = "";
+
+  TERMINALS.forEach(t => {
+    const g = el("g");
+    const sig = getSignalColor(t);
+    const pct = Math.max(0, Math.min(100, (t.vol / t.cap) * 100));
+
+    g.appendChild(el("rect", {
+      x: t.x, y: 78, width: 210, height: 320, rx: 12,
+      fill: "#122337", stroke: sig, "stroke-width": 2.4
+    }));
+
+    g.appendChild(el("text", { x: t.x + 14, y: 106, fill: "#ffffff", "font-size": 15, "font-weight": 700 })).textContent = t.name;
+    g.appendChild(el("text", { x: t.x + 14, y: 125, fill: "#94a3b8", "font-size": 11 })).textContent = t.sub;
+
+    const lampX = t.x + 182;
+    g.appendChild(el("rect", { x: lampX - 13, y: 92, width: 26, height: 64, rx: 9, fill: "#071019", stroke: "#334155", "stroke-width": 1.2 }));
+    const lamps = [
+      { y: 106, c: "#ef4444" },
+      { y: 124, c: "#38bdf8" },
+      { y: 142, c: "#22c55e" }
+    ];
+    lamps.forEach(l => {
+      const lit = sig === l.c;
+      g.appendChild(el("circle", {
+        cx: lampX, cy: l.y, r: 6.2,
+        fill: lit ? l.c : "#1e293b",
+        opacity: lit ? "1" : "0.45"
+      }));
+    });
+
+    const tankX = t.x + 26;
+    const tankY = 172;
+    const tankW = 158;
+    const tankH = 170;
+    g.appendChild(el("rect", {
+      x: tankX, y: tankY, width: tankW, height: tankH, rx: 8,
+      fill: "#09131e", stroke: "#385778", "stroke-width": 1.6
+    }));
+
+    const fillH = (tankH - 4) * (pct / 100);
+    g.appendChild(el("rect", {
+      x: tankX + 2,
+      y: tankY + tankH - 2 - fillH,
+      width: tankW - 4,
+      height: fillH,
+      rx: 6,
+      fill: sig === "#ef4444" ? "#ef4444" : (sig === "#22c55e" ? "#16a34a" : "#0284c7"),
+      opacity: "0.86"
+    }));
+
+    g.appendChild(el("text", {
+      x: tankX + tankW / 2, y: tankY + tankH / 2 + 6,
+      "text-anchor": "middle", fill: "#ffffff", "font-size": 22, "font-weight": 700
+    })).textContent = `${Math.round(pct)} %`;
+
+    g.appendChild(el("text", {
+      x: t.x + 105, y: 372, "text-anchor": "middle",
+      fill: "#dbeafe", "font-size": 12.5, "font-weight": 700
+    })).textContent = `${Math.round(t.vol).toLocaleString("ru-RU")} / ${t.cap.toLocaleString("ru-RU")} м³`;
+
+    layer.appendChild(g);
+  });
+}
+
+let prev = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - prev) / 1000);
+  prev = now;
+
+  if (running) {
+    const dv = pumpRate * dt * 0.7;
+    const A = TERMINALS[0];
+    const B = TERMINALS[1];
+    const C = TERMINALS[2];
+    if (activeMode === "IN_A" && batchRemaining > 0 && A.vol < A.cap) {
+      const move = Math.min(dv, batchRemaining, A.cap - A.vol);
+      A.vol += move;
+      batchRemaining -= move;
+    } else if (activeMode === "IN_B" && batchRemaining > 0 && B.vol < B.cap) {
+      const move = Math.min(dv, batchRemaining, B.cap - B.vol);
+      B.vol += move;
+      batchRemaining -= move;
+    } else if (activeMode === "A_TO_B" && A.vol > 0 && B.vol < B.cap) {
+      const move = Math.min(dv, A.vol, B.cap - B.vol);
+      A.vol -= move;
+      B.vol += move;
+    } else if (activeMode === "B_TO_C" && B.vol > 0 && C.vol < C.cap) {
+      const move = Math.min(dv, B.vol, C.cap - C.vol);
+      B.vol -= move;
+      C.vol += move;
+    }
+  }
+
+  renderDiagram();
+  requestAnimationFrame(loop);
+}
+
+document.querySelectorAll(".route-btn[data-mode]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".route-btn[data-mode]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeMode = btn.getAttribute("data-mode");
+    renderDiagram();
+  });
+});
+
+document.getElementById("btnTogglePump").addEventListener("click", (e) => {
+  running = !running;
+  e.target.textContent = running ? "Пауза потока" : "Пуск потока";
+  e.target.classList.toggle("start", !running);
+  e.target.classList.toggle("stop", running);
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  TERMINALS[0].vol = 6000;
+  TERMINALS[1].vol = 4500;
+  TERMINALS[2].vol = 2000;
+  batchRemaining = Number(document.getElementById("batchSlider").value);
+  renderDiagram();
+});
+
+document.getElementById("batchSlider").addEventListener("input", (e) => {
+  batchRemaining = Number(e.target.value);
+  document.getElementById("batchVal").textContent = `${batchRemaining.toLocaleString("ru-RU")} м³`;
+});
+
+document.getElementById("rateSlider").addEventListener("input", (e) => {
+  pumpRate = Number(e.target.value);
+  document.getElementById("rateVal").textContent = `${pumpRate.toLocaleString("ru-RU")} м³/ч`;
+});
+
+document.getElementById("btnTogglePump").textContent = "Пауза потока";
+document.getElementById("btnTogglePump").classList.remove("start");
+document.getElementById("btnTogglePump").classList.add("stop");
+
+renderDiagram();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

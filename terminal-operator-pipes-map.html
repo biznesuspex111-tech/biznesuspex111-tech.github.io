@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт оператора терминала: трубы от танкера, перекачки и линия НПЗ — Granit Marine Bunker</title>
+<style>
+  :root {
+    --bg: #0a121c;
+    --panel: #101c2b;
+    --panel2: #152538;
+    --border: #243d59;
+    --text: #eaf2fb;
+    --muted: #8ea6bf;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    padding: 12px;
+  }
+  .wrap { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 17px; font-weight: 700; }
+  header p { font-size: 12px; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 7px; }
+  .links a {
+    color: #dbeafe;
+    text-decoration: none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .links a:hover { border-color: var(--blue); }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.vbtn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.vbtn.open {
+    background: rgba(34,197,94,0.2);
+    border-color: var(--green);
+    color: #dcfce7;
+  }
+  button.vbtn.esd {
+    background: rgba(239,68,68,0.28);
+    border-color: var(--red);
+    color: #fee2e2;
+  }
+  .status-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #172b42;
+    border: 1px solid var(--blue);
+    color: #bae6fd;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px;
+    overflow-x: auto;
+  }
+  svg#scada {
+    width: 100%;
+    min-width: 1120px;
+    height: auto;
+    display: block;
+    background: #08121e;
+    border-radius: 8px;
+    border: 1px solid #1e344d;
+  }
+  @keyframes flowDash { to { stroke-dashoffset: -28; } }
+  .anim-flow { stroke-dasharray: 9 19; animation: flowDash 1s linear infinite; }
+  .legend {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Пульт оператора терминала: приём от танкера, трубы между резервуарами и магистраль НПЗ</h1>
+      <p>Независимое открытие и закрытие каждой линии: труба от причала танкера (в Т-1 или Т-2), межрезервуарные перекачки (Т-1 → Т-2, Т-2 → Т-3) и магистральный трубопровод на НПЗ (ЭЛОУ-АВТ / компаундирование)</p>
+    </div>
+    <div class="links">
+      <a href="./tanker-bridge-ballast-manifold.html" target="_blank">← Открыть пульт танкера</a>
+      <a href="./marine-fuel-refinery-map.html">Карта НПЗ</a>
+      <a href="./index.html">Оглавление</a>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="btn-group">
+      <button class="vbtn open" id="vJettyT1" type="button">Линия 1: Танкер → Т-1</button>
+      <button class="vbtn" id="vJettyT2" type="button">Линия 2: Танкер → Т-2</button>
+      <button class="vbtn" id="vT1T2" type="button">Линия 3: Т-1 → Т-2</button>
+      <button class="vbtn" id="vT2T3" type="button">Линия 4: Т-2 → Т-3</button>
+      <button class="vbtn open" id="vToRefinery" type="button">Линия 5: Т-3 → НПЗ</button>
+      <button class="vbtn esd" id="btnShoreEsd" type="button">БЕРЕГОВОЙ ESD</button>
+    </div>
+    <span class="status-pill" id="shipLinkPill">Связь с танкером: ожидание</span>
+  </section>
+
+  <div class="card">
+    <svg id="scada" viewBox="0 0 1340 470" xmlns="http://www.w3.org/2000/svg">
+      <rect width="1340" height="470" fill="#08121e" rx="8"/>
+
+      <g>
+        <rect x="22" y="166" width="166" height="126" rx="10" fill="#13253a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="105" y="196" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="700">ПРИЧАЛ / СТЕНДЕР</text>
+        <text id="jettyStatus" x="105" y="221" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">Авто-подача</text>
+        <text id="jettyFlow" x="105" y="245" text-anchor="middle" fill="#7dd3fc" font-size="12">1 200 м³/ч</text>
+        <text id="jettyGrade" x="105" y="268" text-anchor="middle" fill="#cbd5e1" font-size="11">Партия: VLSFO</text>
+      </g>
+
+      <path id="pJettyT1" d="M 188 210 L 245 210 L 245 128 L 295 128" fill="none" stroke="#28425e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="pJettyT1F" d="M 188 210 L 245 210 L 245 128 L 295 128" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pJettyT2" d="M 188 248 L 235 248 L 235 415 L 555 415 L 555 128 L 580 128" fill="none" stroke="#28425e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="pJettyT2F" d="M 188 248 L 235 248 L 235 415 L 555 415 L 555 128 L 580 128" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pT1T2" d="M 495 275 L 580 275" fill="none" stroke="#28425e" stroke-width="10" stroke-linecap="round"/>
+      <path id="pT1T2F" d="M 495 275 L 580 275" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pT2T3" d="M 780 275 L 865 275" fill="none" stroke="#28425e" stroke-width="10" stroke-linecap="round"/>
+      <path id="pT2T3F" d="M 780 275 L 865 275" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <path id="pRef" d="M 1065 232 L 1142 232" fill="none" stroke="#28425e" stroke-width="10" stroke-linecap="round"/>
+      <path id="pRefF" d="M 1065 232 L 1142 232" fill="none" stroke="#ffffff" stroke-width="4" opacity="0"/>
+
+      <g id="tanksLayer"></g>
+
+      <g>
+        <rect x="1142" y="132" width="176" height="200" rx="11" fill="#132638" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="1230" y="164" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">МАГИСТРАЛЬ НА НПЗ</text>
+        <text x="1230" y="190" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">ЭЛОУ-АВТ / Блендинг</text>
+        <text id="refRateTxt" x="1230" y="226" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">Приём: 900 м³/ч</text>
+        <text id="refTotalTxt" x="1230" y="254" text-anchor="middle" fill="#cbd5e1" font-size="11.5">Принято: 0 м³</text>
+        <text x="1230" y="294" text-anchor="middle" fill="#94a3b8" font-size="10.5">Узел учёта СИКН-НПЗ</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#22c55e"></i><strong>Зелёный:</strong> активный приём в резервуар / на НПЗ</span>
+    <span><i class="dot" style="background:#38bdf8"></i><strong>Синий:</strong> перекачка по межрезервуарной трубе</span>
+    <span><i class="dot" style="background:#ef4444"></i><strong>Красный:</strong> линия перекрыта, ESD или достигнут уровень Hi-Hi (≥ 95 %)</span>
+  </div>
+</div>
+
+<script>
+const ch = ("BroadcastChannel" in window) ? new BroadcastChannel("granit_ship_shore_v1") : null;
+
+const valves = {
+  jettyT1: true,
+  jettyT2: false,
+  t1t2: false,
+  t2t3: false,
+  toRefinery: true
+};
+
+const tanks = [
+  { id: "T1", name: "Резервуар Т-1", sub: "Приёмный парк (причал)", x: 295, cap: 20000, vol: 7200 },
+  { id: "T2", name: "Резервуар Т-2", sub: "Буферный / отстойный", x: 580, cap: 20000, vol: 6100 },
+  { id: "T3", name: "Резервуар Т-3", sub: "Расходный на НПЗ", x: 865, cap: 20000, vol: 8400 }
+];
+
+const link = {
+  connected: false,
+  grade: "VLSFO",
+  flowM3h: 1200,
+  esd: false,
+  refineryAccepted: 0
+};
+
+if (ch) {
+  ch.onmessage = (ev) => {
+    const m = ev.data || {};
+    if (m.source !== "tanker") return;
+    link.connected = true;
+    link.grade = m.grade || "VLSFO";
+    if (m.esd) link.esd = true;
+    if (typeof m.flowM3h === "number") link.flowM3h = m.flowM3h;
+    if (m.deltaM3 > 0 && !link.esd) {
+      routeIncoming(m.deltaM3);
+    }
+  };
+}
+
+function routeIncoming(amount) {
+  const targets = [];
+  if (valves.jettyT1 && tanks[0].vol < tanks[0].cap * 0.95) targets.push(tanks[0]);
+  if (valves.jettyT2 && tanks[1].vol < tanks[1].cap * 0.95) targets.push(tanks[1]);
+  if (!targets.length) {
+    if (ch) ch.postMessage({ source: "terminal", autoStop: true, reason: "Нет открытой линии с причала или уровень Hi-Hi (95 %)" });
+    return;
+  }
+  const share = amount / targets.length;
+  targets.forEach(t => { t.vol = Math.min(t.cap, t.vol + share); });
+}
+
+function bindValve(btnId, key) {
+  const b = document.getElementById(btnId);
+  b.addEventListener("click", () => {
+    valves[key] = !valves[key];
+    b.classList.toggle("open", valves[key]);
+  });
+}
+bindValve("vJettyT1", "jettyT1");
+bindValve("vJettyT2", "jettyT2");
+bindValve("vT1T2", "t1t2");
+bindValve("vT2T3", "t2t3");
+bindValve("vToRefinery", "toRefinery");
+
+document.getElementById("btnShoreEsd").addEventListener("click", () => {
+  link.esd = !link.esd;
+  if (ch) ch.postMessage({ source: "terminal", esd: link.esd });
+});
+
+function setPipe(id, fid, on, color) {
+  document.getElementById(id).setAttribute("stroke", on ? color : "#28425e");
+  const fl = document.getElementById(fid);
+  fl.setAttribute("opacity", on ? "0.82" : "0");
+  fl.classList.toggle("anim-flow", on);
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+
+function render() {
+  const activeIn = !link.esd && link.flowM3h > 0;
+  setPipe("pJettyT1", "pJettyT1F", activeIn && valves.jettyT1, "#22c55e");
+  setPipe("pJettyT2", "pJettyT2F", activeIn && valves.jettyT2, "#22c55e");
+  setPipe("pT1T2", "pT1T2F", !link.esd && valves.t1t2 && tanks[0].vol > 50, "#38bdf8");
+  setPipe("pT2T3", "pT2T3F", !link.esd && valves.t2t3 && tanks[1].vol > 50, "#38bdf8");
+  const refOn = !link.esd && valves.toRefinery && tanks[2].vol > 50;
+  setPipe("pRef", "pRefF", refOn, "#22c55e");
+
+  document.getElementById("shipLinkPill").textContent = link.esd
+    ? "АВАРИЙНЫЙ ESD АКТИВЕН"
+    : (link.connected ? `Танкер подключён (${link.grade})` : "Связь с танкером: автономный тест");
+  document.getElementById("jettyStatus").textContent = link.esd ? "ESD ЗАКРЫТ" : (link.connected ? "Поток с танкера" : "Авто-подача");
+  document.getElementById("jettyFlow").textContent = `${Math.round(link.esd ? 0 : link.flowM3h).toLocaleString("ru-RU")} м³/ч`;
+  document.getElementById("jettyGrade").textContent = `Партия: ${link.grade}`;
+  document.getElementById("refRateTxt").textContent = `Приём: ${refOn ? "900" : "0"} м³/ч`;
+  document.getElementById("refTotalTxt").textContent = `Принято: ${Math.round(link.refineryAccepted).toLocaleString("ru-RU")} м³`;
+
+  const layer = document.getElementById("tanksLayer");
+  layer.innerHTML = "";
+  tanks.forEach((t, idx) => {
+    const pct = Math.max(0, Math.min(100, (t.vol / t.cap) * 100));
+    const hiHi = pct >= 95;
+    const receiving = (idx === 0 && activeIn && valves.jettyT1) ||
+                      (idx === 1 && ((activeIn && valves.jettyT2) || (!link.esd && valves.t1t2))) ||
+                      (idx === 2 && !link.esd && valves.t2t3);
+    const col = hiHi || link.esd ? "#ef4444" : (receiving ? "#22c55e" : "#38bdf8");
+
+    const g = el("g");
+    g.appendChild(el("rect", { x: t.x, y: 78, width: 200, height: 300, rx: 11, fill: "#122337", stroke: col, "stroke-width": 2.3 }));
+    g.appendChild(el("text", { x: t.x + 14, y: 105, fill: "#ffffff", "font-size": 14.5, "font-weight": 700 })).textContent = t.name;
+    g.appendChild(el("text", { x: t.x + 14, y: 123, fill: "#94a3b8", "font-size": 10.5 })).textContent = t.sub;
+
+    g.appendChild(el("rect", { x: t.x + 22, y: 146, width: 156, height: 176, rx: 8, fill: "#09131e", stroke: "#365678", "stroke-width": 1.5 }));
+    const h = (172 * pct) / 100;
+    g.appendChild(el("rect", { x: t.x + 24, y: 320 - h, width: 152, height: h, rx: 6, fill: col, opacity: "0.8" }));
+    g.appendChild(el("text", { x: t.x + 100, y: 242, "text-anchor": "middle", fill: "#ffffff", "font-size": 21, "font-weight": 700 })).textContent = `${Math.round(pct)} %`;
+    g.appendChild(el("text", { x: t.x + 100, y: 352, "text-anchor": "middle", fill: "#dbeafe", "font-size": 12, "font-weight": 700 })).textContent = `${Math.round(t.vol).toLocaleString("ru-RU")} / ${t.cap.toLocaleString("ru-RU")} м³`;
+    layer.appendChild(g);
+  });
+}
+
+let prev = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - prev) / 1000);
+  prev = now;
+
+  if (!link.esd) {
+    if (!link.connected && link.flowM3h > 0) {
+      routeIncoming((link.flowM3h / 3600) * dt * 160);
+    }
+    if (valves.t1t2 && tanks[0].vol > 0 && tanks[1].vol < tanks[1].cap * 0.95) {
+      const m = Math.min(45 * dt, tanks[0].vol, tanks[1].cap * 0.95 - tanks[1].vol);
+      tanks[0].vol -= m;
+      tanks[1].vol += m;
+    }
+    if (valves.t2t3 && tanks[1].vol > 0 && tanks[2].vol < tanks[2].cap * 0.95) {
+      const m = Math.min(45 * dt, tanks[1].vol, tanks[2].cap * 0.95 - tanks[2].vol);
+      tanks[1].vol -= m;
+      tanks[2].vol += m;
+    }
+    if (valves.toRefinery && tanks[2].vol > 0) {
+      const m = Math.min(40 * dt, tanks[2].vol);
+      tanks[2].vol -= m;
+      link.refineryAccepted += m;
+    }
+  }
+
+  render();
+  requestAnimationFrame(loop);
+}
+
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
