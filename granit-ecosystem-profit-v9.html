@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Granit Marine Bunker — Единая модель экосистемы: 4 цены, цикл QP и платёжный разрыв (v9)</title>
+<style>
+  :root {
+    --bg: #081018;
+    --panel: #0f1b28;
+    --panel-2: #142435;
+    --panel-3: #0b1520;
+    --border: #23384d;
+    --text: #eaf1f8;
+    --muted: #8ea5bc;
+    --ref: #f59e0b;
+    --term: #38bdf8;
+    --cargo: #60a5fa;
+    --barge: #2dd4bf;
+    --azs: #a78bfa;
+    --pos: #4ade80;
+    --neg: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 10px 10px 44px;
+  }
+  header, .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .brand {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--term);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 3px 0 5px;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+  .sub {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--term); }
+  button.active {
+    background: #173a56;
+    border-color: var(--term);
+    color: #fff;
+  }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; border-radius: 7px; }
+  .filter-bar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  @media (min-width: 780px) {
+    .filter-bar { grid-template-columns: repeat(4, 1fr); }
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  input, select {
+    width: 100%;
+    background: var(--panel-3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--term); }
+  .pos { color: var(--pos); }
+  .neg { color: var(--neg); }
+  .warn { color: var(--ref); }
+  .sky { color: var(--term); }
+  .teal { color: var(--barge); }
+  .purp { color: var(--azs); }
+  .pill {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    display: inline-block;
+  }
+  .head-flex {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .view-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  @media (min-width: 780px) {
+    .view-tabs { grid-template-columns: repeat(6, 1fr); }
+  }
+  .grid-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 740px) {
+    .grid-cards { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1100px) {
+    .grid-cards { grid-template-columns: repeat(3, 1fr); }
+  }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px;
+  }
+  .card h3 {
+    margin: 0 0 7px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .row-4 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  @media (min-width: 600px) {
+    .row-4 { grid-template-columns: repeat(4, 1fr); }
+  }
+  .eco-banner {
+    background: linear-gradient(135deg, #10253a 0%, #0d1d2d 100%);
+    border: 1px solid #2b4c6b;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .eco-total-val {
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .col-chart {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 8px 10px;
+    align-items: end;
+  }
+  @media (max-width: 620px) {
+    .col-chart { grid-template-columns: repeat(2, 1fr); }
+  }
+  .col-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+  .col-pct {
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .col-stage {
+    width: 100%;
+    max-width: 66px;
+    height: 150px;
+    background: #071019;
+    border: 1px solid #1b2f44;
+    border-radius: 9px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 4px;
+  }
+  .col-bar {
+    width: 100%;
+    border-radius: 6px;
+    transition: height 0.25s ease;
+    min-height: 4px;
+  }
+  .col-money {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .col-name {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .country-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 780px) {
+    .country-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1180px) {
+    .country-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .country-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .c-line { margin-bottom: 8px; }
+  .c-line:last-child { margin-bottom: 0; }
+  .c-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    margin-bottom: 3px;
+    gap: 6px;
+  }
+  .bar-track {
+    height: 9px;
+    background: #071019;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+  .decomp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .cycle-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 820px) {
+    .cycle-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1180px) {
+    .cycle-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .cycle-block {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--term);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .formula-out {
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    margin: 6px 0;
+  }
+  .hint { font-size: 11.5px; color: var(--muted); margin: 5px 0 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Granit Marine Bunker • Единый файл v9 (автопересчёт всех циклов и оплат)</div>
+    <h1>Общая диаграмма экосистемы: 4 цены, корзина нефти НПЗ, цикл QP и кассовый разрыв оплаты</h1>
+    <p class="sub">Все 5 блоков цикла (Договор → Погрузка → Разгрузка → Реализация, даты оплаты поставщику и от покупателя, ставка финансирования) автоматически пересчитывают общую диаграмму экосистемы и разбивку по странам без ручных кнопок.</p>
+    <div class="toolbar">
+      <button type="button" id="btnResetFilters" class="active">Все порты</button>
+      <button type="button" id="btnFillDemo">Сбросить к примеру</button>
+      <button type="button" id="btnTest40305060">Тест: купил 40 / рынок 30 / продал 50 / рынок 60</button>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    <label>Фильтр по стране / порту
+      <select id="fltHub"></select>
+    </label>
+    <label>Режим ценового цикла в диаграмме
+      <select id="autoCycleMode">
+        <option value="on">Авто: учитывать QP, дифференциал, хранение и оплату</option>
+        <option value="off">Только 4 цены карточек (без поправки цикла)</option>
+      </select>
+    </label>
+    <label>Волатильность рынка (±$/т)
+      <input id="globalVol" type="number" min="0" max="200" step="1" value="12">
+    </label>
+    <label>База расчёта процентов
+      <select id="pctMode">
+        <option value="positive">Доля от суммы прибыльных направлений</option>
+        <option value="abs">Доля от суммы модулей (прибыль + убыток)</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- ОБЩАЯ ДИАГРАММА ЭКОСИСТЕМЫ (СРАЗУ ВИДНА И ОБНОВЛЯЕТСЯ АВТОМАТИЧЕСКИ) -->
+  <section class="panel" id="ecosystemSummary">
+    <div class="head-flex">
+      <h2>Общая диаграмма прибыли всей экосистемы (доли в % и чистая сумма после хранения и финансирования)</h2>
+      <span class="pill" id="scopePill">Все страны и порты</span>
+    </div>
+    <div class="eco-banner" id="ecoBanner"></div>
+    <div class="col-chart" id="ecoColumns"></div>
+    <p class="hint">Каждая колонка автоматически включает: 4 цены сделки, сдвиг эталона и дифференциал окна QP, физическое хранение от разгрузки до реализации и стоимость денег за кассовый разрыв между оплатой поставщику и оплатой от покупателя.</p>
+  </section>
+
+  <!-- 5 НЕЗАВИСИМЫХ БЛОКОВ ФИЗИЧЕСКОГО И ПЛАТЁЖНОГО ЦИКЛА (АВТОМАТИЧЕСКИ ВЛИЯЮТ НА ДИАГРАММУ) -->
+  <section class="panel" id="cycleSection">
+    <div class="head-flex">
+      <h2>Цикл товара (Договор → Погрузка → Разгрузка → Реализация) и цикл оплаты по каждому направлению</h2>
+      <span class="pill">Живой автопересчёт общей диаграммы</span>
+    </div>
+    <div class="cycle-grid" id="cycleBlocks"></div>
+  </section>
+
+  <div class="view-tabs">
+    <button type="button" class="tab-btn active" data-tab="tab-refineries">1. НПЗ и корзина</button>
+    <button type="button" class="tab-btn" data-tab="tab-cargo">2. Карго и танкеры</button>
+    <button type="button" class="tab-btn" data-tab="tab-barges">3. Баржи (бункер)</button>
+    <button type="button" class="tab-btn" data-tab="tab-azs">4. Сеть АЗС</button>
+    <button type="button" class="tab-btn" data-tab="tab-terminals">5. Терминалы</button>
+    <button type="button" class="tab-btn" data-tab="tab-quotes">6. Котировки (4 цены)</button>
+  </div>
+
+  <div id="tab-refineries" class="tab-pane">
+    <section class="panel">
+      <div class="head-flex">
+        <h2>Свои НПЗ: корзина сортов нефти и 4 цены выхода</h2>
+        <button type="button" id="btnAddRefinery" class="btn-sm active">+ Добавить НПЗ</button>
+      </div>
+      <div class="grid-cards" id="refineryCards"></div>
+    </section>
+  </div>
+
+  <div id="tab-cargo" class="tab-pane hidden">
+    <section class="panel">
+      <div class="head-flex">
+        <h2>Карго-поставки и танкеры (4 цены + фрахт + цикл)</h2>
+        <button type="button" id="btnAddCargo" class="btn-sm active">+ Добавить карго</button>
+      </div>
+      <div class="grid-cards" id="cargoCards"></div>
+    </section>
+  </div>
+
+  <div id="tab-barges" class="tab-pane hidden">
+    <section class="panel">
+      <div class="head-flex">
+        <h2>Баржи и бункеровка (4 цены + содержание баржи + цикл)</h2>
+        <button type="button" id="btnAddBarge" class="btn-sm active">+ Добавить баржу</button>
+      </div>
+      <div class="grid-cards" id="bargeCards"></div>
+    </section>
+  </div>
+
+  <div id="tab-azs" class="tab-pane hidden">
+    <section class="panel">
+      <div class="head-flex">
+        <h2>Сеть АЗС по странам (4 цены + операционные расходы + цикл)</h2>
+        <button type="button" id="btnAddAzs" class="btn-sm active">+ Добавить сеть АЗС</button>
+      </div>
+      <div class="grid-cards" id="azsCards"></div>
+    </section>
+  </div>
+
+  <div id="tab-terminals" class="tab-pane hidden">
+    <section class="panel">
+      <div class="head-flex">
+        <h2>Терминалы (4 цены остатка и хранение)</h2>
+        <button type="button" id="btnAddTerminal" class="btn-sm active">+ Добавить терминал</button>
+      </div>
+      <div class="grid-cards" id="terminalCards"></div>
+    </section>
+  </div>
+
+  <div id="tab-quotes" class="tab-pane hidden">
+    <section class="panel">
+      <div class="head-flex">
+        <h2>Справочник 4 цен по сортам топлива (для теста и ориентиров)</h2>
+      </div>
+      <div class="grid-cards" id="basketPriceCards"></div>
+    </section>
+  </div>
+
+  <!-- ОТДЕЛЬНЫЕ ДИАГРАММЫ ПО КАЖДОЙ ПОЗИЦИИ В РАЗРЕЗЕ СТРАН -->
+  <section class="panel">
+    <div class="head-flex">
+      <h2>Отдельные диаграммы по странам для каждой позиции</h2>
+      <span class="pill">Процент внутри направления и доля в общем итоге экосистемы</span>
+    </div>
+    <div class="country-grid" id="countryCharts"></div>
+  </section>
+</div>
+
+<script>
+const STORAGE_KEY = "granit_ecosystem_v9_state";
+
+const HUBS = [
+  { id: "usa", country: "США", label: "США — Нью-Йорк / Хьюстон" },
+  { id: "mexico", country: "Мексика", label: "Мексика — Веракрус" },
+  { id: "rotterdam", country: "Нидерланды", label: "Нидерланды — Роттердам" },
+  { id: "fujairah", country: "ОАЭ", label: "ОАЭ — Фуджейра" },
+  { id: "africa", country: "Мозамбик", label: "Мозамбик — Мапуту" },
+  { id: "singapore", country: "Сингапур", label: "Сингапур — Сингапур" }
+];
+
+const DEFAULT_CYCLES = [
+  {
+    key: "cargo",
+    title: "Карго-поставки (танкеры)",
+    accent: "var(--cargo)",
+    benchmark: "Dated Brent",
+    contractDate: "2026-11-01",
+    loadDate: "2026-12-01",
+    arrivalDate: "2026-12-28",
+    saleDate: "2027-01-25",
+    paySupplierDate: "2026-12-31",
+    payBuyerDate: "2027-02-15",
+    finRatePct: 10,
+    diffBuy: 2,
+    diffSell: 5,
+    hedgePct: 50
+  },
+  {
+    key: "barges",
+    title: "Баржи (бункеровка)",
+    accent: "var(--barge)",
+    benchmark: "MOPS",
+    contractDate: "2026-11-01",
+    loadDate: "2026-11-05",
+    arrivalDate: "2026-11-08",
+    saleDate: "2026-12-01",
+    paySupplierDate: "2026-11-15",
+    payBuyerDate: "2026-12-20",
+    finRatePct: 9.5,
+    diffBuy: 1,
+    diffSell: 4,
+    hedgePct: 30
+  },
+  {
+    key: "azs",
+    title: "Сеть АЗС (розница)",
+    accent: "var(--azs)",
+    benchmark: "ICE Brent",
+    contractDate: "2026-11-01",
+    loadDate: "2026-11-10",
+    arrivalDate: "2026-11-18",
+    saleDate: "2026-12-15",
+    paySupplierDate: "2026-11-25",
+    payBuyerDate: "2026-12-16",
+    finRatePct: 9,
+    diffBuy: 0,
+    diffSell: 6,
+    hedgePct: 20
+  },
+  {
+    key: "refineries",
+    title: "НПЗ (сырьё → выпуск)",
+    accent: "var(--ref)",
+    benchmark: "Dubai/Oman",
+    contractDate: "2026-11-01",
+    loadDate: "2026-12-01",
+    arrivalDate: "2026-12-22",
+    saleDate: "2027-01-30",
+    paySupplierDate: "2026-12-20",
+    payBuyerDate: "2027-02-18",
+    finRatePct: 10,
+    diffBuy: 1,
+    diffSell: 4,
+    hedgePct: 60
+  },
+  {
+    key: "terminals",
+    title: "Терминалы (хранение)",
+    accent: "var(--term)",
+    benchmark: "MOPS",
+    contractDate: "2026-11-01",
+    loadDate: "2026-11-12",
+    arrivalDate: "2026-11-15",
+    saleDate: "2027-01-15",
+    paySupplierDate: "2026-11-28",
+    payBuyerDate: "2027-01-25",
+    finRatePct: 9.5,
+    diffBuy: 0,
+    diffSell: 2,
+    hedgePct: 40
+  }
+];
+
+const DEMO_DB = {
+  quotes: [
+    { id: "q_vlsfo", name: "VLSFO 0.5%", vol: 45000, buyPrice: 495, mktBuy: 500, sellPrice: 532, mktSell: 525, storePerTMo: 3.0 },
+    { id: "q_hsfo", name: "HSFO 180", vol: 32000, buyPrice: 458, mktBuy: 462, sellPrice: 492, mktSell: 486, storePerTMo: 2.8 },
+    { id: "q_mgo", name: "MGO DMA", vol: 20000, buyPrice: 652, mktBuy: 660, sellPrice: 690, mktSell: 682, storePerTMo: 3.2 },
+    { id: "q_azs", name: "ДТ / Бензин (АЗС)", vol: 36000, buyPrice: 504, mktBuy: 510, sellPrice: 562, mktSell: 548, storePerTMo: 2.6 }
+  ],
+  refineries: [
+    {
+      id: "r1", name: "НПЗ Фуджейра", hub: "fujairah", tons: 40000, refineCost: 26, yieldPct: 92,
+      grade1: "Murban", share1: 50, price1: 520,
+      grade2: "Oman", share2: 30, price2: 505,
+      grade3: "Upper Zakum", share3: 20, price3: 498,
+      mktBuy: 512, sellPrice: 578, mktSell: 568, storePerTMo: 2.5
+    },
+    {
+      id: "r2", name: "НПЗ Джуронг", hub: "singapore", tons: 35000, refineCost: 29, yieldPct: 93,
+      grade1: "Dubai", share1: 45, price1: 515,
+      grade2: "ESPO", share2: 35, price2: 532,
+      grade3: "Arab Light", share3: 20, price3: 522,
+      mktBuy: 524, sellPrice: 586, mktSell: 576, storePerTMo: 2.9
+    },
+    {
+      id: "r3", name: "НПЗ Хьюстон", hub: "usa", tons: 45000, refineCost: 27, yieldPct: 93,
+      grade1: "WTI Midland", share1: 60, price1: 496,
+      grade2: "Mars", share2: 25, price2: 484,
+      grade3: "Maya", share3: 15, price3: 468,
+      mktBuy: 492, sellPrice: 562, mktSell: 552, storePerTMo: 2.6
+    }
+  ],
+  cargos: [
+    { id: "c1", hub: "fujairah", buyer: "africa", name: "MT Granit Star (ОАЭ → Мозамбик)", tons: 38000, buyPrice: 495, mktBuy: 500, sellPrice: 542, mktSell: 534, freight: 14, storePerTMo: 2.8 },
+    { id: "c2", hub: "singapore", buyer: "fujairah", name: "MT Gulf Horizon (Сингапур)", tons: 70000, buyPrice: 502, mktBuy: 506, sellPrice: 538, mktSell: 530, freight: 11, storePerTMo: 2.7 },
+    { id: "c3", hub: "usa", buyer: "mexico", name: "MT Atlantic Wave (США → Мексика)", tons: 80000, buyPrice: 488, mktBuy: 492, sellPrice: 529, mktSell: 520, freight: 9, storePerTMo: 2.6 }
+  ],
+  barges: [
+    { id: "b1", hub: "fujairah", name: "Баржа Granit-1 (ОАЭ)", tons: 14000, buyPrice: 496, mktBuy: 500, sellPrice: 534, mktSell: 526, opex: 22000, storePerTMo: 2.4 },
+    { id: "b2", hub: "singapore", name: "Баржа Granit-3 (Сингапур)", tons: 16500, buyPrice: 508, mktBuy: 512, sellPrice: 546, mktSell: 538, opex: 24000, storePerTMo: 2.6 },
+    { id: "b3", hub: "rotterdam", name: "Баржа ARA-2 (Нидерланды)", tons: 12000, buyPrice: 650, mktBuy: 656, sellPrice: 688, mktSell: 678, opex: 21000, storePerTMo: 2.5 }
+  ],
+  azs: [
+    { id: "a1", hub: "mexico", name: "Сеть АЗС Мексика (24 ст.)", tons: 32000, buyPrice: 500, mktBuy: 508, sellPrice: 586, mktSell: 570, opex: 60000, storePerTMo: 2.0 },
+    { id: "a2", hub: "usa", name: "Сеть АЗС США (6 ст.)", tons: 5200, buyPrice: 504, mktBuy: 508, sellPrice: 560, mktSell: 548, opex: 45000, storePerTMo: 2.2 },
+    { id: "a3", hub: "africa", name: "Сеть АЗС Мозамбик (4 ст.)", tons: 4200, buyPrice: 520, mktBuy: 526, sellPrice: 578, mktSell: 564, opex: 38000, storePerTMo: 2.4 }
+  ],
+  terminals: [
+    { id: "t1", hub: "fujairah", name: "Терминал Фуджейра-1 (ОАЭ)", tons: 54000, buyPrice: 495, mktBuy: 500, sellPrice: 528, mktSell: 522, storePerTMo: 2.5 },
+    { id: "t2", hub: "rotterdam", name: "Терминал Роттердам-ARA (Нидерланды)", tons: 68000, buyPrice: 486, mktBuy: 490, sellPrice: 512, mktSell: 508, storePerTMo: 2.6 },
+    { id: "t3", hub: "singapore", name: "Терминал Сингапур-Юг (Сингапур)", tons: 51000, buyPrice: 508, mktBuy: 514, sellPrice: 540, mktSell: 534, storePerTMo: 2.9 }
+  ]
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.db && parsed.cycles) return parsed;
+    }
+  } catch (e) {}
+  return {
+    db: JSON.parse(JSON.stringify(DEMO_DB)),
+    cycles: JSON.parse(JSON.stringify(DEFAULT_CYCLES))
+  };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ db, cycles }));
+  } catch (e) {}
+}
+
+let state = loadState();
+let db = state.db;
+let cycles = state.cycles;
+let uid = 950;
+
+function hubById(id) { return HUBS.find(h => h.id === id) || HUBS[0]; }
+function cycleByKey(key) { return cycles.find(c => c.key === key) || cycles[0]; }
+function fmtT(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " т"; }
+function fmtUsd(v) {
+  const s = v < 0 ? "-" : (v > 0 ? "+" : "");
+  return s + "$" + Math.abs(Math.round(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+function fmtPlain(v) { return "$" + Math.abs(Math.round(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+function volBand() { return Math.max(0, Number(document.getElementById("globalVol").value) || 0); }
+
+function signedDaysBetween(d1, d2) {
+  const t1 = Date.parse(d1);
+  const t2 = Date.parse(d2);
+  if (isNaN(t1) || isNaN(t2)) return 0;
+  return Math.round((t2 - t1) / 86400000);
+}
+
+function posDaysBetween(d1, d2) {
+  return Math.max(0, signedDaysBetween(d1, d2));
+}
+
+function calcItem(buyP, mktB, sellP, mktS, tons, extraPerT, fixedCost, storePerTMo, cycleKey) {
+  const useCycle = document.getElementById("autoCycleMode").value === "on" && cycleKey;
+  const cy = useCycle ? cycleByKey(cycleKey) : null;
+  const effBuy = cy ? (buyP + cy.diffBuy) : buyP;
+  const effSell = cy ? (sellP + cy.diffSell) : sellP;
+
+  const entryEdge = mktB - effBuy;
+  const rawTimeShift = mktS - mktB;
+  const hedgeFactor = cy ? (1 - Math.min(100, Math.max(0, cy.hedgePct)) / 100) : 1;
+  const timeShift = rawTimeShift * hedgeFactor;
+  const exitEdge = effSell - mktS;
+
+  const storeDays = cy ? posDaysBetween(cy.arrivalDate, cy.saleDate) : 30;
+  const storePerT = storePerTMo * (storeDays / 30);
+
+  const cashGapDays = cy ? signedDaysBetween(cy.paySupplierDate, cy.payBuyerDate) : 0;
+  const finPerT = cy ? (effBuy * (cy.finRatePct / 100) * (cashGapDays / 365)) : 0;
+
+  const netPerT = entryEdge + timeShift + exitEdge - extraPerT - storePerT - finPerT;
+  const netTotal = netPerT * tons - fixedCost;
+  const volRisk = tons * volBand();
+
+  return { entryEdge, timeShift, exitEdge, storeDays, storePerT, cashGapDays, finPerT, netPerT, netTotal, volRisk };
+}
+
+function refineryBasketPrice(r) {
+  const sumW = (Number(r.share1) || 0) + (Number(r.share2) || 0) + (Number(r.share3) || 0) || 1;
+  return (r.share1 * r.price1 + r.share2 * r.price2 + r.share3 * r.price3) / sumW;
+}
+
+function sharePct(val, items) {
+  const mode = document.getElementById("pctMode").value;
+  if (mode === "abs") {
+    const denom = items.reduce((s, x) => s + Math.abs(x), 0);
+    return denom > 0 ? (val / denom) * 100 : 0;
+  }
+  const posSum = items.filter(x => x > 0).reduce((s, x) => s + x, 0);
+  return posSum > 0 ? (val / posSum) * 100 : 0;
+}
+
+function activeHubFilter() {
+  return document.getElementById("fltHub").value;
+}
+
+function renderDecomp(res) {
+  const cls = v => (v >= 0 ? "pos" : "neg");
+  return `
+    <div class="decomp">
+      <span class="pill ${cls(res.entryEdge)}">Вход: ${res.entryEdge >= 0 ? "+" : ""}${res.entryEdge.toFixed(1)}$/т</span>
+      <span class="pill ${cls(res.timeShift)}">Время: ${res.timeShift >= 0 ? "+" : ""}${res.timeShift.toFixed(1)}$/т</span>
+      <span class="pill ${cls(res.exitEdge)}">Выход: ${res.exitEdge >= 0 ? "+" : ""}${res.exitEdge.toFixed(1)}$/т</span>
+      <span class="pill">Хран. ${res.storeDays} дн.: -${res.storePerT.toFixed(1)}$/т</span>
+      <span class="pill ${res.finPerT <= 0 ? "pos" : "neg"}">Оплата ${res.cashGapDays} дн.: ${res.finPerT > 0 ? "-" : "+"}${Math.abs(res.finPerT).toFixed(1)}$/т</span>
+    </div>
+  `;
+}
+
+function renderCycles() {
+  const benchmarks = ["Dated Brent", "ICE Brent", "Dubai/Oman", "MOPS"];
+  document.getElementById("cycleBlocks").innerHTML = cycles.map((cy, i) => {
+    const physDays = posDaysBetween(cy.contractDate, cy.saleDate);
+    const storeDays = posDaysBetween(cy.arrivalDate, cy.saleDate);
+    const cashGap = signedDaysBetween(cy.paySupplierDate, cy.payBuyerDate);
+    const sampleFin = 500 * (cy.finRatePct / 100) * (cashGap / 365);
+    return `
+      <div class="cycle-block" style="border-top-color:${cy.accent}">
+        <div class="head-flex" style="margin-bottom:6px">
+          <strong style="font-size:13.5px">${cy.title}</strong>
+          <span class="pill">Цикл ${physDays} дн.</span>
+        </div>
+        <div class="row-2">
+          <label>Договор<input type="date" data-cy="${i}" data-ck="contractDate" value="${cy.contractDate}"></label>
+          <label>Погрузка / B/L<input type="date" data-cy="${i}" data-ck="loadDate" value="${cy.loadDate}"></label>
+        </div>
+        <div class="row-2">
+          <label>Разгрузка / слив<input type="date" data-cy="${i}" data-ck="arrivalDate" value="${cy.arrivalDate}"></label>
+          <label>Реализация<input type="date" data-cy="${i}" data-ck="saleDate" value="${cy.saleDate}"></label>
+        </div>
+        <div class="row-2">
+          <label>Оплата поставщику<input type="date" data-cy="${i}" data-ck="paySupplierDate" value="${cy.paySupplierDate}"></label>
+          <label>Оплата от покупателя<input type="date" data-cy="${i}" data-ck="payBuyerDate" value="${cy.payBuyerDate}"></label>
+        </div>
+        <div class="row-4">
+          <label>Эталон
+            <select data-cy="${i}" data-ck="benchmark">
+              ${benchmarks.map(b => `<option value="${b}" ${cy.benchmark === b ? "selected" : ""}>${b}</option>`).join("")}
+            </select>
+          </label>
+          <label>Дифф. зак.<input type="number" step="0.5" data-cy="${i}" data-ck="diffBuy" value="${cy.diffBuy}"></label>
+          <label>Дифф. прод.<input type="number" step="0.5" data-cy="${i}" data-ck="diffSell" value="${cy.diffSell}"></label>
+          <label>Ставка % год.<input type="number" step="0.5" data-cy="${i}" data-ck="finRatePct" value="${cy.finRatePct}"></label>
+        </div>
+        <div class="row-2">
+          <label>Хедж сдвига эталона (%)<input type="number" min="0" max="100" step="5" data-cy="${i}" data-ck="hedgePct" value="${cy.hedgePct}"></label>
+          <div class="formula-out" style="margin:0;display:flex;align-items:center">
+            <span>Хран.: <strong>${storeDays} дн.</strong> • Касс. разрыв: <strong class="${cashGap > 0 ? "neg" : "pos"}">${cashGap} дн.</strong> (${sampleFin > 0 ? "-" : "+"}$${Math.abs(sampleFin).toFixed(2)}/т)</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-cy]").forEach(el => {
+    const evt = (el.tagName === "SELECT" || el.type === "date") ? "change" : "input";
+    el.addEventListener(evt, () => {
+      const idx = Number(el.dataset.cy);
+      const k = el.dataset.ck;
+      const numericKeys = ["diffBuy", "diffSell", "finRatePct", "hedgePct"];
+      cycles[idx][k] = numericKeys.includes(k) ? (Number(el.value) || 0) : el.value;
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function renderRefineries() {
+  const fh = activeHubFilter();
+  const list = db.refineries.filter(r => fh === "all" || r.hub === fh);
+  document.getElementById("refineryCards").innerHTML = list.map(r => {
+    const idx = db.refineries.indexOf(r);
+    const bp = refineryBasketPrice(r);
+    const res = calcItem(bp, r.mktBuy, r.sellPrice, r.mktSell, r.tons, r.refineCost, 0, r.storePerTMo, "refineries");
+    return `
+      <div class="card">
+        <h3><span>${r.name} (${hubById(r.hub).country})</span><span class="pill warn">Корзина $${bp.toFixed(1)}/т</span></h3>
+        <div class="row-2">
+          <label>${r.grade1} ($/т)<input type="number" step="1" data-ref="${idx}" data-k="price1" value="${r.price1}"></label>
+          <label>Доля 1 (%)<input type="number" step="5" data-ref="${idx}" data-k="share1" value="${r.share1}"></label>
+        </div>
+        <div class="row-2">
+          <label>${r.grade2} ($/т)<input type="number" step="1" data-ref="${idx}" data-k="price2" value="${r.price2}"></label>
+          <label>Доля 2 (%)<input type="number" step="5" data-ref="${idx}" data-k="share2" value="${r.share2}"></label>
+        </div>
+        <div class="row-2">
+          <label>${r.grade3} ($/т)<input type="number" step="1" data-ref="${idx}" data-k="price3" value="${r.price3}"></label>
+          <label>Доля 3 (%)<input type="number" step="5" data-ref="${idx}" data-k="share3" value="${r.share3}"></label>
+        </div>
+        <div class="row-4">
+          <label>1. Корзина<input type="number" disabled value="${bp.toFixed(1)}"></label>
+          <label>2. Рынок зак.<input type="number" step="1" data-ref="${idx}" data-k="mktBuy" value="${r.mktBuy}"></label>
+          <label>3. Наша прод.<input type="number" step="1" data-ref="${idx}" data-k="sellPrice" value="${r.sellPrice}"></label>
+          <label>4. Рынок прод.<input type="number" step="1" data-ref="${idx}" data-k="mktSell" value="${r.mktSell}"></label>
+        </div>
+        ${renderDecomp(res)}
+        <div class="hint">Прибыль завода (${fmtT(r.tons)}): <strong class="${res.netTotal >= 0 ? "pos" : "neg"}">${fmtUsd(res.netTotal)}</strong></div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-ref]").forEach(el => {
+    el.addEventListener("input", () => {
+      db.refineries[Number(el.dataset.ref)][el.dataset.k] = Number(el.value) || 0;
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function renderSectionCards(arr, targetId, prefix, hasFreight, hasOpex, cycleKey) {
+  const fh = activeHubFilter();
+  const list = arr.filter(x => fh === "all" || x.hub === fh || x.buyer === fh);
+  document.getElementById(targetId).innerHTML = list.map(item => {
+    const idx = arr.indexOf(item);
+    const res = calcItem(item.buyPrice, item.mktBuy, item.sellPrice, item.mktSell, item.tons, hasFreight ? item.freight : 0, hasOpex ? item.opex : 0, item.storePerTMo, cycleKey);
+    return `
+      <div class="card">
+        <h3><span>${item.name}</span><span class="pill">${hubById(item.hub).country}</span></h3>
+        <div class="row-4">
+          <label>1. Наша зак.<input type="number" step="1" data-p="${prefix}" data-i="${idx}" data-k="buyPrice" value="${item.buyPrice}"></label>
+          <label>2. Рынок зак.<input type="number" step="1" data-p="${prefix}" data-i="${idx}" data-k="mktBuy" value="${item.mktBuy}"></label>
+          <label>3. Наша прод.<input type="number" step="1" data-p="${prefix}" data-i="${idx}" data-k="sellPrice" value="${item.sellPrice}"></label>
+          <label>4. Рынок прод.<input type="number" step="1" data-p="${prefix}" data-i="${idx}" data-k="mktSell" value="${item.mktSell}"></label>
+        </div>
+        <div class="row-2">
+          <label>Объём (т)<input type="number" step="500" data-p="${prefix}" data-i="${idx}" data-k="tons" value="${item.tons}"></label>
+          ${hasFreight
+            ? `<label>Фрахт ($/т)<input type="number" step="0.5" data-p="${prefix}" data-i="${idx}" data-k="freight" value="${item.freight}"></label>`
+            : (hasOpex
+              ? `<label>Расходы ($/мес)<input type="number" step="1000" data-p="${prefix}" data-i="${idx}" data-k="opex" value="${item.opex}"></label>`
+              : `<label>Хранение ($/т·м)<input type="number" step="0.1" data-p="${prefix}" data-i="${idx}" data-k="storePerTMo" value="${item.storePerTMo}"></label>`)}
+        </div>
+        ${renderDecomp(res)}
+        <div class="hint">Прибыль позиции: <strong class="${res.netTotal >= 0 ? "pos" : "neg"}">${fmtUsd(res.netTotal)}</strong></div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll(`[data-p="${prefix}"]`).forEach(el => {
+    el.addEventListener("input", () => {
+      arr[Number(el.dataset.i)][el.dataset.k] = Number(el.value) || 0;
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function renderQuotes() {
+  document.getElementById("basketPriceCards").innerHTML = db.quotes.map((q, i) => {
+    const r = calcItem(q.buyPrice, q.mktBuy, q.sellPrice, q.mktSell, q.vol, 0, 0, q.storePerTMo, null);
+    return `
+      <div class="card">
+        <h3><span>${q.name}</span><span class="pill">${fmtT(q.vol)}</span></h3>
+        <div class="row-4">
+          <label>1. Наша зак.<input type="number" step="1" data-q="${i}" data-k="buyPrice" value="${q.buyPrice}"></label>
+          <label>2. Рынок зак.<input type="number" step="1" data-q="${i}" data-k="mktBuy" value="${q.mktBuy}"></label>
+          <label>3. Наша прод.<input type="number" step="1" data-q="${i}" data-k="sellPrice" value="${q.sellPrice}"></label>
+          <label>4. Рынок прод.<input type="number" step="1" data-q="${i}" data-k="mktSell" value="${q.mktSell}"></label>
+        </div>
+        ${renderDecomp(r)}
+        <div class="hint">Ориентир по сорту: <strong class="${r.netTotal >= 0 ? "pos" : "neg"}">${fmtUsd(r.netTotal)}</strong></div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-q]").forEach(el => {
+    el.addEventListener("input", () => {
+      db.quotes[Number(el.dataset.q)][el.dataset.k] = Number(el.value) || 0;
+      saveState();
+      renderQuotes();
+    });
+  });
+}
+
+function renderSummaryCharts() {
+  const fh = activeHubFilter();
+  document.getElementById("scopePill").textContent = fh === "all" ? "Все страны и порты" : hubById(fh).label;
+
+  const azsItems = db.azs.filter(x => fh === "all" || x.hub === fh).map(x => ({
+    country: hubById(x.hub).country,
+    name: x.name,
+    profit: calcItem(x.buyPrice, x.mktBuy, x.sellPrice, x.mktSell, x.tons, 0, x.opex, x.storePerTMo, "azs").netTotal
+  }));
+  const bargeItems = db.barges.filter(x => fh === "all" || x.hub === fh).map(x => ({
+    country: hubById(x.hub).country,
+    name: x.name,
+    profit: calcItem(x.buyPrice, x.mktBuy, x.sellPrice, x.mktSell, x.tons, 0, x.opex, x.storePerTMo, "barges").netTotal
+  }));
+  const refItems = db.refineries.filter(x => fh === "all" || x.hub === fh).map(x => ({
+    country: hubById(x.hub).country,
+    name: x.name,
+    profit: calcItem(refineryBasketPrice(x), x.mktBuy, x.sellPrice, x.mktSell, x.tons, x.refineCost, 0, x.storePerTMo, "refineries").netTotal
+  }));
+  const cargoItems = db.cargos.filter(x => fh === "all" || x.hub === fh || x.buyer === fh).map(x => ({
+    country: hubById(x.hub).country,
+    name: x.name,
+    profit: calcItem(x.buyPrice, x.mktBuy, x.sellPrice, x.mktSell, x.tons, x.freight, 0, x.storePerTMo, "cargo").netTotal
+  }));
+  const termItems = db.terminals.filter(x => fh === "all" || x.hub === fh).map(x => ({
+    country: hubById(x.hub).country,
+    name: x.name,
+    profit: calcItem(x.buyPrice, x.mktBuy, x.sellPrice, x.mktSell, x.tons, 0, 0, x.storePerTMo, "terminals").netTotal
+  }));
+
+  const categories = [
+    { key: "azs", title: "Сеть АЗС", color: "var(--azs)", rows: azsItems },
+    { key: "barges", title: "Баржи (бункер)", color: "var(--barge)", rows: bargeItems },
+    { key: "refineries", title: "НПЗ", color: "var(--ref)", rows: refItems },
+    { key: "cargo", title: "Карго-поставки", color: "var(--cargo)", rows: cargoItems },
+    { key: "terminals", title: "Терминалы", color: "var(--term)", rows: termItems }
+  ].map(c => ({ ...c, total: c.rows.reduce((s, r) => s + r.profit, 0) }));
+
+  const ecoTotal = categories.reduce((s, c) => s + c.total, 0);
+  const catTotals = categories.map(c => c.total);
+  const maxAbs = Math.max(1, ...catTotals.map(v => Math.abs(v)));
+
+  document.getElementById("ecoBanner").innerHTML = `
+    <div>
+      <div style="font-size:12px;color:var(--muted)">Чистый итог прибыли всей экосистемы (с учётом циклов QP, хранения и оплаты)</div>
+      <div class="eco-total-val ${ecoTotal >= 0 ? "pos" : "neg"}">${fmtUsd(ecoTotal)}</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      ${categories.map(c => `<span class="pill">${c.title}: ${sharePct(c.total, catTotals).toFixed(1)}%</span>`).join("")}
+    </div>
+  `;
+
+  document.getElementById("ecoColumns").innerHTML = categories.map(c => {
+    const pct = sharePct(c.total, catTotals);
+    const barH = Math.max(5, Math.round((Math.abs(c.total) / maxAbs) * 136));
+    const fill = c.total >= 0 ? c.color : "var(--neg)";
+    return `
+      <div class="col-item">
+        <div class="col-pct ${c.total >= 0 ? "" : "neg"}">${pct.toFixed(1)}%</div>
+        <div class="col-stage">
+          <div class="col-bar" style="height:${barH}px;background:${fill}"></div>
+        </div>
+        <div class="col-money ${c.total >= 0 ? "pos" : "neg"}">${fmtUsd(c.total)}</div>
+        <div class="col-name">${c.title}</div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("countryCharts").innerHTML = categories.map(c => {
+    const byCountry = {};
+    c.rows.forEach(r => {
+      byCountry[r.country] = (byCountry[r.country] || 0) + r.profit;
+    });
+    const entries = Object.entries(byCountry).sort((a, b) => b[1] - a[1]);
+    const vals = entries.map(e => e[1]);
+    const maxC = Math.max(1, ...vals.map(v => Math.abs(v)));
+    return `
+      <div class="country-box">
+        <div class="head-flex" style="margin-bottom:8px">
+          <strong style="font-size:13.5px">${c.title}: по странам</strong>
+          <span class="pill ${c.total >= 0 ? "pos" : "neg"}">${fmtUsd(c.total)}</span>
+        </div>
+        ${entries.length === 0 ? `<div class="hint">Нет позиций в выбранной стране.</div>` : entries.map(([country, val]) => {
+          const inCatPct = sharePct(val, vals);
+          const inEcoPct = sharePct(val, catTotals);
+          const w = Math.max(4, Math.round((Math.abs(val) / maxC) * 100));
+          return `
+            <div class="c-line">
+              <div class="c-top">
+                <span><strong>${country}</strong></span>
+                <span><strong class="${val >= 0 ? "pos" : "neg"}">${fmtUsd(val)}</strong> • ${inCatPct.toFixed(1)}% в группе (${inEcoPct.toFixed(1)}% экосист.)</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${w}%;background:${val >= 0 ? c.color : "var(--neg)"}"></div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAll() {
+  renderSummaryCharts();
+  renderCycles();
+  renderRefineries();
+  renderSectionCards(db.cargos, "cargoCards", "cg", true, false, "cargo");
+  renderSectionCards(db.barges, "bargeCards", "bg", false, true, "barges");
+  renderSectionCards(db.azs, "azsCards", "az", false, true, "azs");
+  renderSectionCards(db.terminals, "terminalCards", "tm", false, false, "terminals");
+  renderQuotes();
+}
+
+const fltHub = document.getElementById("fltHub");
+fltHub.innerHTML = `<option value="all">Все страны и порты</option>` + HUBS.map(h => `<option value="${h.id}">${h.label}</option>`).join("");
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("hidden", p.id !== btn.dataset.tab));
+  });
+});
+
+["fltHub", "autoCycleMode", "globalVol", "pctMode"].forEach(id => {
+  document.getElementById(id).addEventListener("input", renderAll);
+  document.getElementById(id).addEventListener("change", renderAll);
+});
+
+document.getElementById("btnResetFilters").addEventListener("click", () => {
+  fltHub.value = "all";
+  renderAll();
+});
+
+document.getElementById("btnFillDemo").addEventListener("click", () => {
+  db = JSON.parse(JSON.stringify(DEMO_DB));
+  cycles = JSON.parse(JSON.stringify(DEFAULT_CYCLES));
+  document.getElementById("globalVol").value = "12";
+  document.getElementById("autoCycleMode").value = "on";
+  saveState();
+  renderAll();
+});
+
+document.getElementById("btnTest40305060").addEventListener("click", () => {
+  db.quotes[0].buyPrice = 40;
+  db.quotes[0].mktBuy = 30;
+  db.quotes[0].sellPrice = 50;
+  db.quotes[0].mktSell = 60;
+  db.quotes[0].storePerTMo = 0;
+  saveState();
+  renderQuotes();
+});
+
+document.getElementById("btnAddRefinery").addEventListener("click", () => {
+  const h = HUBS[db.refineries.length % HUBS.length];
+  db.refineries.push({
+    id: "r_" + (uid++), name: `НПЗ ${h.country}`, hub: h.id, tons: 30000, refineCost: 27, yieldPct: 92,
+    grade1: "Murban", share1: 50, price1: 518,
+    grade2: "Oman", share2: 30, price2: 504,
+    grade3: "Dubai", share3: 20, price3: 510,
+    mktBuy: 512, sellPrice: 575, mktSell: 565, storePerTMo: 2.5
+  });
+  saveState();
+  renderAll();
+});
+
+document.getElementById("btnAddCargo").addEventListener("click", () => {
+  const h = HUBS[db.cargos.length % HUBS.length];
+  db.cargos.push({ id: "c_" + (uid++), hub: h.id, buyer: "usa", name: `Карго ${h.country}-${uid}`, tons: 55000, buyPrice: 498, mktBuy: 502, sellPrice: 536, mktSell: 528, freight: 14, storePerTMo: 2.6 });
+  saveState();
+  renderAll();
+});
+
+document.getElementById("btnAddBarge").addEventListener("click", () => {
+  const h = HUBS[db.barges.length % HUBS.length];
+  db.barges.push({ id: "b_" + (uid++), hub: h.id, name: `Баржа ${h.country}-${uid}`, tons: 11000, buyPrice: 498, mktBuy: 502, sellPrice: 534, mktSell: 526, opex: 22000, storePerTMo: 2.4 });
+  saveState();
+  renderAll();
+});
+
+document.getElementById("btnAddAzs").addEventListener("click", () => {
+  const h = HUBS[db.azs.length % HUBS.length];
+  db.azs.push({ id: "a_" + (uid++), hub: h.id, name: `Сеть АЗС ${h.country}`, tons: 8500, buyPrice: 505, mktBuy: 510, sellPrice: 565, mktSell: 552, opex: 48000, storePerTMo: 2.2 });
+  saveState();
+  renderAll();
+});
+
+document.getElementById("btnAddTerminal").addEventListener("click", () => {
+  const h = HUBS[db.terminals.length % HUBS.length];
+  db.terminals.push({ id: "t_" + (uid++), hub: h.id, name: `Терминал ${h.country}`, tons: 40000, buyPrice: 495, mktBuy: 500, sellPrice: 528, mktSell: 522, storePerTMo: 2.5 });
+  saveState();
+  renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>
