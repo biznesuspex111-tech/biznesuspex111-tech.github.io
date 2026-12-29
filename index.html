@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справочник и интерактивные карты — Granit Marine Bunker</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      line-height: 1.45;
+      color: #1a1a1a;
+      min-height: 100vh;
+      background-color: #f5f6f8;
+    }
+    h1 {
+      font-size: 1.45rem;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      color: #475467;
+      font-size: 0.92rem;
+      margin: 0 0 14px;
+    }
+    .hero-refinery {
+      position: relative;
+      margin: 0 0 16px;
+      border-radius: 14px;
+      border: 1px solid #243547;
+      background: linear-gradient(160deg, #0d1722 0%, #162636 58%, #1f2f3f 100%);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      box-sizing: border-box;
+      box-shadow: 0 4px 16px rgba(10, 20, 32, 0.14);
+    }
+    .hero-refinery-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .hero-refinery-text {
+      position: relative;
+      z-index: 2;
+      color: #eef3f8;
+    }
+    .hero-refinery-kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #8fb3d4;
+      margin-bottom: 4px;
+    }
+    .hero-refinery-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      line-height: 1.35;
+      margin: 0;
+    }
+    .hero-wheel-badge {
+      position: relative;
+      z-index: 2;
+      width: clamp(92px, 24vw, 128px);
+      height: clamp(92px, 24vw, 128px);
+      flex-shrink: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      background-color: #162636;
+      border: 2px solid rgba(159, 182, 204, 0.55);
+      box-sizing: border-box;
+      background-image: url("./bg.jpg");
+      background-repeat: no-repeat;
+      background-position: 50% 50%;
+      background-size: contain;
+    }
+    .gears-box {
+      position: relative;
+      background: #101b26;
+      border: 1px solid #243547;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 0 0 16px;
+      overflow: hidden;
+      color: #f2f5f8;
+      box-shadow: 0 4px 16px rgba(10, 20, 32, 0.14);
+    }
+    .gears-task {
+      position: relative;
+      z-index: 2;
+      margin: 0 0 10px;
+      font-size: 0.9rem;
+      color: #d6e0ea;
+    }
+    .gears-box svg {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .gear-group { cursor: pointer; }
+    .gear-label {
+      fill: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+    .gear-sub {
+      fill: #e8ecef;
+      font-size: 11px;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+    .gear-info {
+      position: relative;
+      z-index: 2;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .gear-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .gear-info-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: #ffffff;
+    }
+    .gear-info-text {
+      font-size: 0.88rem;
+      color: #c7d4e2;
+      margin: 0;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 14px;
+      margin-bottom: 16px;
+      border: 1px solid #cfd4dc;
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #ffffff;
+    }
+    h2 {
+      font-size: 1.02rem;
+      margin: 22px 0 8px;
+      color: #1d2939;
+    }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { margin-bottom: 8px; }
+    a {
+      display: block;
+      padding: 12px 14px;
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
+      border-radius: 10px;
+      color: #0b57d0;
+      text-decoration: none;
+    }
+    a:hover { background: #eef4ff; }
+    .chapter-title { display: block; font-weight: 600; font-size: 0.98rem; }
+    .chapter-note { display: block; color: #475467; font-size: 0.85rem; margin-top: 3px; }
+    .hint { color: #475467; font-size: 0.9rem; }
+    footer {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1px solid #d0d5dd;
+      font-size: 0.82rem;
+      color: #667085;
+    }
+    footer a {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #0b57d0;
+    }
+    footer a:hover {
+      background: none;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <h1>Справочник и интерактивные карты</h1>
+  <p class="subtitle" id="status">Загрузка оглавления...</p>
+
+  <div class="hero-refinery">
+    <svg class="hero-refinery-bg" viewBox="0 0 740 185" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="#7fa0bf" opacity="0.22">
+        <rect x="20" y="76" width="18" height="109" rx="3" />
+        <rect x="46" y="42" width="26" height="143" rx="4" />
+        <rect x="80" y="64" width="20" height="121" rx="3" />
+        <rect x="108" y="28" width="14" height="157" rx="3" />
+        <path d="M132 185 L132 122 Q132 110 144 110 L214 110 Q226 110 226 122 L226 185 Z" />
+        <path d="M238 185 L238 134 Q238 124 248 124 L306 124 Q316 124 316 134 L316 185 Z" />
+        <path d="M356 156 L662 156 L696 132 L682 185 L370 185 Z" />
+        <rect x="596" y="102" width="44" height="54" rx="3" />
+        <rect x="610" y="80" width="16" height="22" rx="2" />
+      </g>
+      <g stroke="#9bb8d3" stroke-width="2.5" fill="none" opacity="0.28">
+        <path d="M59 42 L59 18 L178 18 L178 110" />
+        <path d="M115 28 L115 10 L276 10 L276 124" />
+        <line x1="0" y1="176" x2="740" y2="176" />
+      </g>
+    </svg>
+    <div class="hero-refinery-text">
+      <div class="hero-refinery-kicker">Granit Marine Bunker</div>
+      <p class="hero-refinery-title">НПЗ → резервуар и АЗС → танкер → бункеровка и экономика рейса</p>
+    </div>
+    <div class="hero-wheel-badge" role="img" aria-label="Схема 4 секторов: НПЗ, АЗС, бункеровка и танкер"></div>
+  </div>
+
+  <div class="gears-box">
+    <p class="gears-task">
+      Задача портала: показать, как химия и физика партии меняют работу трубопровода,
+      сепаратора, форсунки и цилиндра — и как это сразу отражается на котировке,
+      подогреве, простое и арбитраже рейса.
+    </p>
+    <svg id="gearsSvg" viewBox="0 0 640 310" aria-label="НПЗ, танкер и три сцепленные шестерёнки">
+      <g opacity="0.22" fill="#9fb6cc">
+        <rect x="22" y="135" width="22" height="145" rx="4" />
+        <rect x="52" y="96" width="30" height="184" rx="5" />
+        <rect x="90" y="150" width="24" height="130" rx="4" />
+        <path d="M122 280 L122 212 Q122 198 136 198 L208 198 Q222 198 222 212 L222 280 Z" />
+        <line x1="67" y1="96" x2="67" y2="56" stroke="#9fb6cc" stroke-width="5" />
+        <path d="M67 56 L142 56 L142 150" fill="none" stroke="#9fb6cc" stroke-width="4" />
+        <line x1="12" y1="280" x2="628" y2="280" stroke="#9fb6cc" stroke-width="3" />
+        <path d="M268 252 L578 252 L618 222 L600 278 L286 278 Z" />
+        <rect x="498" y="190" width="54" height="62" rx="3" />
+        <rect x="514" y="164" width="22" height="26" rx="2" />
+        <rect x="526" y="138" width="14" height="26" rx="2" />
+        <line x1="305" y1="244" x2="488" y2="244" stroke="#9fb6cc" stroke-width="5" />
+      </g>
+      <g class="gear-group" data-key="chem" transform="translate(182,135)">
+        <g class="gear-wheel" id="wheel-chem"></g>
+        <circle r="54" fill="#2f5d62" />
+        <text class="gear-label" y="-4">Химия</text>
+        <text class="gear-label" y="13">и паспорт</text>
+        <text class="gear-sub" y="31">ISO 8217 · ГОСТ</text>
+      </g>
+      <g class="gear-group" data-key="iron" transform="translate(322,198)">
+        <g class="gear-wheel" id="wheel-iron"></g>
+        <circle r="60" fill="#8c4a27" />
+        <text class="gear-label" y="-4">Железо</text>
+        <text class="gear-label" y="13">и узлы</text>
+        <text class="gear-sub" y="31">НПЗ · танк · цилиндр</text>
+      </g>
+      <g class="gear-group" data-key="deal" transform="translate(462,126)">
+        <g class="gear-wheel" id="wheel-deal"></g>
+        <circle r="53" fill="#2b4570" />
+        <text class="gear-label" y="-4">Котировка</text>
+        <text class="gear-label" y="13">и арбитраж</text>
+        <text class="gear-sub" y="31">TD/TC · TCE · Laycan</text>
+      </g>
+    </svg>
+    <div class="gear-info">
+      <span class="gear-badge" id="gearBadge" style="background:#8c4a27">Звено 2 из 3</span>
+      <p class="gear-info-title" id="gearTitle">Железо и узлы</p>
+      <p class="gear-info-text" id="gearText"></p>
+    </div>
+  </div>
+  <input id="search" type="search" placeholder="Поиск по главе, коду TD/TC, марке топлива или порту...">
+  <div id="toc"></div>
+  <footer>
+    Автор: Ramil Mikushev · По вопросам данных и разбора партий:
+    <a href="mailto:ramil.mikushev@gmail.com">ramil.mikushev@gmail.com</a>
+  </footer>
+  <script>
+    const GEAR_DATA = {
+      chem: {
+        badge: "Звено 1 из 3",
+        color: "#2f5d62",
+        title: "Химия и паспорт топлива",
+        text: "Фракции, вязкость, плотность, парафины, асфальтены, цетановое число (CN) и цетановый индекс (CI), вода и катализаторная пыль Al+Si."
+      },
+      iron: {
+        badge: "Звено 2 из 3",
+        color: "#8c4a27",
+        title: "Железо и узлы",
+        text: "Кристаллы парафина на фильтре, выпадение шлама при смешении (ASTM D4740), падение смазки WSD при перегреве и задержка воспламенения в цилиндре."
+      },
+      deal: {
+        badge: "Звено 3 из 3",
+        color: "#2b4570",
+        title: "Котировка и арбитраж",
+        text: "Реальная цена тонны после поправки на подогрев, скорость выгрузки, демередж, плечо TD/TC, окно Laycan / Pricing и итоговый TCE."
+      }
+    };
+
+    const SVG_NS = document.getElementById("gearsSvg").namespaceURI;
+    function drawTeeth(targetId, count, innerR, outerR, fill) {
+      const g = document.getElementById(targetId);
+      for (let i = 0; i < count; i++) {
+        const a = (i * 360) / count;
+        const rect = document.createElementNS(SVG_NS, "rect");
+        rect.setAttribute("x", -7);
+        rect.setAttribute("y", -outerR);
+        rect.setAttribute("width", 14);
+        rect.setAttribute("height", outerR - innerR + 9);
+        rect.setAttribute("rx", 2.5);
+        rect.setAttribute("fill", fill);
+        rect.setAttribute("transform", `rotate(${a} 0 0)`);
+        g.appendChild(rect);
+      }
+      const rim = document.createElementNS(SVG_NS, "circle");
+      rim.setAttribute("r", innerR);
+      rim.setAttribute("fill", fill);
+      rim.setAttribute("opacity", "0.86");
+      g.appendChild(rim);
+    }
+
+    drawTeeth("wheel-chem", 14, 65, 80, "#2f5d62");
+    drawTeeth("wheel-iron", 16, 71, 86, "#8c4a27");
+    drawTeeth("wheel-deal", 14, 64, 79, "#2b4570");
+
+    let gearStep = 0;
+    function selectGear(key) {
+      gearStep += 1;
+      const deg = gearStep * 30;
+      document.getElementById("wheel-chem").setAttribute("transform", `rotate(${deg} 0 0)`);
+      document.getElementById("wheel-iron").setAttribute("transform", `rotate(${-deg * 0.875} 0 0)`);
+      document.getElementById("wheel-deal").setAttribute("transform", `rotate(${deg} 0 0)`);
+      const d = GEAR_DATA[key];
+      const badge = document.getElementById("gearBadge");
+      badge.textContent = d.badge;
+      badge.style.background = d.color;
+      document.getElementById("gearTitle").textContent = d.title;
+      document.getElementById("gearText").textContent = d.text;
+    }
+
+    document.querySelectorAll(".gear-group").forEach(el => {
+      el.addEventListener("click", () => selectGear(el.dataset.key));
+    });
+    selectGear("iron");
+
+    const owner = "biznesuspex111-tech";
+    const repo = "biznesuspex111-tech.github.io";
+    const apiUrl = ["https://api", "github", "com"].join(".") + `/repos/${owner}/${repo}/contents/`;
+    const toc = document.getElementById("toc");
+    const status = document.getElementById("status");
+    const search = document.getElementById("search");
+    const CATALOG = [
+      { prefix: "index-v3", file: "index-v3.html", section: "1. Базовый справочник по бункеровке", order: 1, title: "Портал Granit Marine Bunker: справочник по бункеровке", note: "ISO 8217:2024, влияние параметров, классы танкеров, бункерные хабы, котировки и арбитраж" },
+      { prefix: "iso8217-full-fuel-system-map", file: "iso8217-full-fuel-system-map.html", section: "2. Топливные системы и стандарты качества", order: 2, title: "Судовая топливная система (ISO 8217:2024)", note: "Температура, вязкость, плотность, сера, смазка WSD, вода, TSP/TSE, Al+Si, вспышка и холод" },
+      { prefix: "fuel-system-engine-interactive", file: "fuel-system-engine-interactive.html", section: "2. Топливные системы и стандарты качества", order: 3, title: "Живое движение судового топлива в разрезе магистрали (ISO 8217:2024)", note: "Анимация потока, кристаллов парафина, границы вода/топливо, забивки фильтров и обратки" },
+      { prefix: "dma-cold-flow-fuel-system", file: "dma-cold-flow-fuel-system.html", section: "2. Топливные системы и стандарты качества", order: 4, title: "Топливо DMA на холоде: Cloud Point, CFPP и Pour Point", note: "Сравнение обычного DMA и топлива с депрессорной присадкой по ISO 8217:2024" },
+      { prefix: "diesel-fuel-system-interactive-map-v2", file: "diesel-fuel-system-interactive-map-v2.html", section: "2. Топливные системы и стандарты качества", order: 5, title: "Топливная и поршневая система дизеля — ГОСТ 32511-2013 (v2)", note: "Эталонные паспорта ДТ-Л-К5 (ЛУКОЙЛ, ЯНОС, Татнефть), цикл цилиндра и 20 сценариев" },
+      { prefix: "tanker-fuel-system-compatibility", file: "tanker-fuel-system-compatibility.html", section: "2. Топливные системы и стандарты качества", order: 6, title: "Проверка совместимости топлива с топливной системой танкера", note: "Диагностика узлов от танка хранения до форсунок ГД (ISO 8217:2024, FOBAS / VeriFuel / Viswa Lab, ASTM D4740)" },
+      { prefix: "tanker-geo-voyage-fuel-map-v3", file: "tanker-geo-voyage-fuel-map-v3.html", section: "3. Маршруты, сделки и рынок", order: 7, title: "Танкерные маршруты TD / TC (Howe Robinson) и расчёт TCE", note: "Балластный подход, гружёное плечо TD/TC, цены бункера по хабам (22.12.2026), EU ETS и мин. ставка" },
+      { prefix: "tanker-routes", file: "tanker-routes-interactive-map-2026-12-21.html", section: "3. Маршруты, сделки и рынок", order: 8, title: "Танкерные маршруты и судовое топливо (21.12.2026)", note: "43 маршрута, 6 классов тоннажа (VLCC–MR), уровни TCE, скрубберы и зоны ECA" },
+      { prefix: "karta-sdelki-hsfo-180-aramcosg-vitol", file: "karta-sdelki-hsfo-180-aramcosg-vitol-2026-12-23.html", section: "3. Маршруты, сделки и рынок", order: 9, title: "Сделка AramcoSG / Vitol: HSFO 180 CST 3,5% S — 20 000 т (23.12.2026)", note: "FOB FSU Сингапур, график MOC/Laycan/MOPS/оплаты и калькулятор партии с демереджем" },
+      { prefix: "platts-european-marketscan-map", file: "platts-european-marketscan-map-2026-12-23.html", section: "3. Маршруты, сделки и рынок", order: 10, title: "Карта сделок Platts European Marketscan (22–23.12.2026)", note: "7 позиций (Bid, Offer и ориентиры котировок), стандарты и коммерческие условия" },
+      { prefix: "deal-timing-arbitrage-map", file: "deal-timing-arbitrage-map.html", section: "3. Маршруты, сделки и рынок", order: 11, title: "Карта сделки: Laycan, Pricing, свопы и арбитраж — Granit Marine Bunker", note: "Окна поставки и ценообразования, бумажное хеджирование и арбитраж партии" },
+      { prefix: "singapore-bukom-vopak-mazut-map", file: "singapore-bukom-vopak-mazut-map.html", section: "4. Терминалы и нефтепереработка", order: 12, title: "Перевалка мазута: Aster Bukom → танкер → Vopak Sebarok (Сингапур)", note: "Схема причала (MLA / клапан ESD), подогрев линии, остаток на борту и время выгрузки" },
+      { prefix: "npz-interactive-map", file: "npz-interactive-map (1).html", section: "4. Терминалы и нефтепереработка", order: 13, title: "Технологическая схема процесса нефтепереработки (НПЗ)", note: "Баланс установок, корзина выходов и моделирование остановки гидрокрекинга или коксования" },
+      { prefix: "marine-fuel-refinery-map", file: "marine-fuel-refinery-map.html", section: "4. Терминалы и нефтепереработка", order: 14, title: "Интерактивная карта образования судового топлива на НПЗ (LP-конфигурация)", note: "Подсветка работающих установок и потоков H2/H2S для DMA/LSMGO, VLSFO и HSFO, рецептуры и показатели качества" }
+    ];
+    const SECTION_ORDER = [
+      "1. Базовый справочник по бункеровке",
+      "2. Топливные системы и стандарты качества",
+      "3. Маршруты, сделки и рынок",
+      "4. Терминалы и нефтепереработка",
+      "5. Новые материалы"
+    ];
+    let entries = CATALOG.map(c => ({ file: c.file, section: c.section, order: c.order, title: c.title, note: c.note }));
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    }
+    async function readPageTitle(file) {
+      try {
+        const res = await fetch("./" + encodeURIComponent(file));
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const title = (doc.querySelector("title")?.textContent || doc.querySelector("h1")?.textContent || "").replace(/\s+/g, " ").trim();
+        if (title) return title;
+      } catch (_) {}
+      return decodeURIComponent(file.replace(/\.html$/i, "")).replace(/[-_]+/g, " ");
+    }
+    function applyFilter() {
+      const q = search.value.trim().toLowerCase();
+      render(entries.filter(item => (item.title + " " + item.note + " " + item.section + " " + item.file).toLowerCase().includes(q)));
+    }
+    function render(items) {
+      status.textContent = `Глав в оглавлении: ${items.length} из ${entries.length}`;
+      if (!items.length) {
+        toc.innerHTML = '<p class="hint">Ничего не найдено</p>';
+        return;
+      }
+      const groups = new Map();
+      for (const item of items) {
+        if (!groups.has(item.section)) groups.set(item.section, []);
+        groups.get(item.section).push(item);
+      }
+      const sections = [...SECTION_ORDER.filter(s => groups.has(s)), ...[...groups.keys()].filter(s => !SECTION_ORDER.includes(s))];
+      toc.innerHTML = sections.map(section => {
+        const rows = groups.get(section).sort((a, b) => a.order - b.order).map(item => `<li><a href="./${encodeURIComponent(item.file)}"><span class="chapter-title">${escapeHtml(item.title)}</span>${item.note ? `<span class="chapter-note">${escapeHtml(item.note)}</span>` : ""}</a></li>`).join("");
+        return `<h2>${escapeHtml(section)}</h2><ul>${rows}</ul>`;
+      }).join("");
+    }
+    applyFilter();
+    fetch(apiUrl).then(r => r.ok ? r.json() : null).then(async files => {
+      if (!Array.isArray(files)) return;
+      const htmlFiles = files.filter(f => f.type === "file" && /\.html$/i.test(f.name) && f.name.toLowerCase() !== "index.html");
+      entries = await Promise.all(htmlFiles.map(async f => {
+        const lower = f.name.toLowerCase();
+        const match = CATALOG.find(c => lower.startsWith(c.prefix));
+        if (match) return { file: f.name, section: match.section, order: match.order, title: match.title, note: match.note };
+        return { file: f.name, section: "5. Новые материалы", order: 999, title: await readPageTitle(f.name), note: f.name };
+      }));
+      applyFilter();
+    }).catch(() => {});
+    search.addEventListener("input", applyFilter);
+  </script>
+</body>
+</html>
