@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Vopak Sebarok (Сингапур) — SCADA-карта с точкой входа v3</title>
+<style>
+  :root {
+    --bg: #0b141f;
+    --panel: #111f2e;
+    --panel-alt: #162638;
+    --border: #253c56;
+    --text: #e6eef7;
+    --muted: #8ea5be;
+    --vlsfo: #f59e0b;
+    --hsfo: #ef4444;
+    --mgo: #38bdf8;
+    --jet: #a855f7;
+    --bio: #22c55e;
+    --entry: #22c55e;
+    --accent: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 13px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .title-block h1 { font-size: 17.5px; font-weight: 700; letter-spacing: 0.2px; }
+  .title-block p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kpi-row { display: flex; flex-wrap: wrap; gap: 9px; }
+  .kpi {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+  }
+  .kpi strong { display: block; font-size: 13.5px; color: #fff; }
+  .toolbar {
+    background: #0e1a27;
+    border-bottom: 1px solid var(--border);
+    padding: 9px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 12.5px; }
+  .crumb-btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .crumb-btn:hover { border-color: var(--accent); }
+  .crumb-btn.active {
+    background: #1d3a5c;
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--muted); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    padding: 15px 20px;
+    max-width: 1560px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 1040px) { main { grid-template-columns: 1fr; } }
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stage-head h2 { font-size: 15px; font-weight: 600; }
+  .route-banner {
+    background: #0c1f1a;
+    border: 1px solid #1e5c45;
+    color: #bbf7d0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .route-banner.idle {
+    background: #0d1826;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .map-wrap {
+    width: 100%;
+    background: #08121d;
+    border: 1px solid #1c3147;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  svg.scene { width: 100%; height: auto; display: block; }
+  .park-zone { cursor: pointer; }
+  .park-zone:hover rect.zone-bg { stroke-width: 2.8; filter: brightness(1.12); }
+  .berth-node { cursor: pointer; }
+  .berth-node:hover rect { stroke: #fff; stroke-width: 2; }
+  .subpanel {
+    background: #0d1826;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .subpanel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .subpanel-head h3 { font-size: 14px; font-weight: 700; }
+  .tank-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 9px;
+  }
+  .tank-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .tank-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .tank-card.pumping {
+    border-color: #22c55e;
+    box-shadow: 0 0 0 1.5px rgba(34, 197, 94, 0.7), 0 0 14px rgba(34, 197, 94, 0.22);
+  }
+  .tank-card.source-active {
+    border-color: #fde047;
+    box-shadow: 0 0 0 1.5px rgba(253, 224, 71, 0.65);
+  }
+  .tank-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .tank-gauge {
+    height: 44px;
+    background: #09131e;
+    border: 1px solid #243952;
+    border-radius: 5px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 5px;
+  }
+  .tank-fill { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0.85; transition: height 0.1s linear; }
+  .tank-pct {
+    position: relative;
+    z-index: 2;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 44px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  }
+  .tank-meta { font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+  aside.inspector {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    height: fit-content;
+  }
+  .inspector h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+  }
+  .kv-list { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 12px; }
+  .kv-list span.k { color: var(--muted); }
+  .kv-list span.v { font-weight: 600; text-align: right; }
+  .console-box {
+    background: var(--panel-alt);
+    border: 1px solid #2e4c6d;
+    border-radius: 9px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .console-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge-state {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #1b344e;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+  .badge-state.run { background: #14532d; color: #86efac; }
+  .badge-state.warn { background: #7f1d1d; color: #fecaca; }
+  .console-box label { color: var(--muted); font-size: 11px; display: block; margin-bottom: 3px; }
+  .console-box select, .console-box input[type="range"] {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #0c1724;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .console-box input[type="range"] { padding: 2px 0; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-start { background: #15803d; border-color: #22c55e; }
+  .btn-start:hover { background: #16a34a; }
+  .btn-stop { background: #b91c1c; border-color: #ef4444; }
+  .btn-stop:hover { background: #dc2626; }
+  .btn-reset { background: #1e3a5f; border-color: #3b82f6; grid-column: span 2; }
+  .btn-reset:hover { background: #2563eb; }
+  .progress-wrap {
+    background: #09131e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-bar { height: 100%; width: 0%; background: var(--mgo); transition: width 0.1s linear; }
+  .progress-label {
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-shadow: 0 1px 2px #000;
+  }
+  .msg-line {
+    font-size: 11.5px;
+    min-height: 34px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #0c1724;
+    border: 1px solid #1e334a;
+    color: #cbd5e1;
+  }
+  .msg-line.err { border-color: #ef4444; color: #fecaca; background: #2a1115; }
+  .msg-line.ok { border-color: #22c55e; color: #bbf7d0; background: #0e2618; }
+  .disclaimer {
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 9px;
+  }
+  .hidden { display: none !important; }
+  @keyframes flowDash { to { stroke-dashoffset: -32; } }
+  .pipe-active { stroke-dasharray: 10 6; animation: flowDash 0.75s linear infinite; }
+  @keyframes pulseRing {
+    0% { r: 7; opacity: 0.95; }
+    100% { r: 22; opacity: 0; }
+  }
+  .entry-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulseRing 1.25s ease-out infinite;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-block">
+    <h1>Vopak Sebarok — Общая SCADA-карта с точкой входа и живым наливом (v3)</h1>
+    <p>На общей схеме сразу видно: откуда подаётся топливо (зелёная точка на причале / танкере или танке-доноре) → в какой блок оно идёт → как внутри блока меняется уровень целевого танка</p>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><strong>83</strong>резервуара</div>
+    <div class="kpi"><strong>1 339 579 м³</strong>общий объём</div>
+    <div class="kpi"><strong>9</strong>причалов (до 17,6 м)</div>
+    <div class="kpi"><strong>40 000 м³</strong>биокомпоненты</div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="breadcrumbs" id="breadcrumbs"></div>
+  <div class="legend">
+    <span class="leg-item"><i class="dot" style="background:#22c55e"></i>Точка входа (причал / танкер / донор)</span>
+    <span class="leg-item"><i class="dot" style="background:var(--mgo)"></i>Дизель (MGO)</span>
+    <span class="leg-item"><i class="dot" style="background:var(--jet)"></i>Керосин (Jet A-1)</span>
+    <span class="leg-item"><i class="dot" style="background:var(--vlsfo)"></i>VLSFO 0.5%</span>
+    <span class="leg-item"><i class="dot" style="background:var(--hsfo)"></i>HSFO 3.5%</span>
+  </div>
+</div>
+
+<main>
+  <section class="stage">
+    <div class="stage-head">
+      <h2>Общая карта острова Себарок — трасса от точки входа до блока и танка</h2>
+    </div>
+
+    <div class="route-banner idle" id="routeBanner">
+      <span>Линия в ожидании. Выберите точку входа (причал с танкером или танк-донор), блок и целевой танк на пульте справа и нажмите «СТАРТЕР (ПУСК)».</span>
+    </div>
+
+    <!-- Общая карта острова всегда видна сверху, чтобы одновременно видеть точку входа и целевую область -->
+    <div class="map-wrap">
+      <svg class="scene" viewBox="0 0 920 510" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#112236" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="920" height="510" fill="#07111c"/>
+        <rect width="920" height="510" fill="url(#grid)"/>
+
+        <text x="20" y="24" fill="#5e7997" font-size="11">1°12′20″ N, 103°47′40″ E · о. Себарок, Сингапур (учебная SCADA-схема)</text>
+
+        <!-- Контур острова Себарок -->
+        <path d="M 105 245 L 155 150 L 315 112 L 545 118 L 745 155 L 820 245 L 775 345 L 625 385 L 365 392 L 165 348 Z"
+              fill="#122334" stroke="#2f4f70" stroke-width="2.5"/>
+        <path d="M 122 246 L 168 164 L 318 128 L 540 133 L 732 168 L 798 246 L 758 332 L 618 370 L 368 376 L 178 335 Z"
+              fill="#0f1d2c" stroke="#1e354d" stroke-width="1" stroke-dasharray="4 4"/>
+
+        <!-- Базовые коллекторы к манифольду -->
+        <line x1="460" y1="252" x2="263" y2="189" stroke="#f59e0b" stroke-width="2.5" opacity="0.35"/>
+        <line x1="460" y1="252" x2="458" y2="176" stroke="#ef4444" stroke-width="2.5" opacity="0.35"/>
+        <line x1="460" y1="252" x2="653" y2="191" stroke="#38bdf8" stroke-width="2.5" opacity="0.35"/>
+        <line x1="460" y1="252" x2="297" y2="325" stroke="#f59e0b" stroke-width="2.5" opacity="0.35"/>
+        <line x1="460" y1="252" x2="617" y2="325" stroke="#22c55e" stroke-width="2.5" opacity="0.35"/>
+
+        <!-- Блоки (парки) -->
+        <g id="parksLayer"></g>
+
+        <!-- Причалы (J1-J9) с танкерами -->
+        <g id="berthsLayer"></g>
+
+        <!-- Активная трасса поверх схемы: Точка входа -> Манифольд -> Целевой блок -->
+        <g id="activeRouteLayer" class="hidden">
+          <polyline id="routeGlow" fill="none" stroke="#22c55e" stroke-width="9" opacity="0.22" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline id="routeLine" fill="none" stroke="#22c55e" stroke-width="4.2" class="pipe-active" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle id="entryPulse" cx="0" cy="0" r="10" fill="none" stroke="#22c55e" stroke-width="2.5" class="entry-pulse"/>
+          <circle id="entryDot" cx="0" cy="0" r="7.5" fill="#22c55e" stroke="#ecfdf5" stroke-width="2"/>
+          <rect id="entryTagBg" x="0" y="0" width="128" height="19" rx="4" fill="#064e3b" stroke="#22c55e" stroke-width="1"/>
+          <text id="entryTagTxt" x="0" y="0" text-anchor="middle" fill="#ecfdf5" font-size="9.5" font-weight="700">ТОЧКА ВХОДА</text>
+          <circle id="targetDot" cx="0" cy="0" r="6.5" fill="#fde047" stroke="#0b141f" stroke-width="2"/>
+        </g>
+
+        <!-- Центральный манифольд -->
+        <g id="manifoldNode" style="cursor:pointer;">
+          <rect x="394" y="230" width="132" height="44" rx="8" fill="#172d47" stroke="#60a5fa" stroke-width="2"/>
+          <text x="460" y="249" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">МАНИФОЛЬД</text>
+          <text x="460" y="264" text-anchor="middle" fill="#93c5fd" font-size="9.5">+ поточный блендинг</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Нижняя панель: сразу под общей картой видно содержимое выбранной области и живое заполнение танков -->
+    <div class="subpanel">
+      <div class="subpanel-head">
+        <h3 id="subTitle">Внутри области: Блок C — Дизель и Керосин (20 танков)</h3>
+        <span style="font-size:11.5px;color:var(--muted);" id="subHint">При подаче с пульта целевой танк подсвечивается зелёной рамкой и растёт до 100%</span>
+      </div>
+      <div class="tank-grid" id="tankGrid"></div>
+    </div>
+  </section>
+
+  <aside class="inspector">
+    <div class="console-box">
+      <div class="console-title">
+        <span>Пульт подачи и точки входа</span>
+        <span class="badge-state" id="pumpBadge">ОСТАНОВЛЕН</span>
+      </div>
+
+      <div>
+        <label for="ctrlSource">1. Точка входа (откуда идёт топливо):</label>
+        <select id="ctrlSource">
+          <optgroup label="С причала (разгрузка танкера)">
+            <option value="BERTH:J4">Причал J4 — Танкер MR (дизель / керосин)</option>
+            <option value="BERTH:J1">Причал J1 — Танкер Aframax (VLSFO)</option>
+            <option value="BERTH:J3">Причал J3 — Бункерная баржа (био / MGO)</option>
+            <option value="BERTH:J6">Причал J6 — Танкер / баржа (HSFO)</option>
+            <option value="BERTH:J9">Причал J9 — Бункерная баржа (MGO)</option>
+          </optgroup>
+          <optgroup label="Внутренняя перекачка (из другого танка)">
+            <option value="TANK:C-02">Из танка C-02 (Блок C — Дизель MGO)</option>
+            <option value="TANK:C-12">Из танка C-12 (Блок C — Керосин Jet A-1)</option>
+            <option value="TANK:A-02">Из танка A-02 (Блок A — VLSFO 0.5%)</option>
+            <option value="TANK:D-02">Из танка D-02 (Блок D — VLSFO 0.5%)</option>
+            <option value="TANK:B-02">Из танка B-02 (Блок B — HSFO 3.5%)</option>
+            <option value="TANK:E-02">Из танка E-02 (Блок E — Био FAME)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div>
+        <label for="ctrlFuel">2. Подаваемое топливо (сорт):</label>
+        <select id="ctrlFuel">
+          <option value="MGO">Дизель (MGO DMA)</option>
+          <option value="JET">Керосин (Jet A-1)</option>
+          <option value="VLSFO">VLSFO 0.5%</option>
+          <option value="HSFO">HSFO 3.5%</option>
+          <option value="BIO">Биокомпонент (FAME)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="ctrlPark">3. Целевая область (резервуарный блок):</label>
+        <select id="ctrlPark"></select>
+      </div>
+
+      <div>
+        <label for="ctrlTank">4. Целевой танк (куда заливаем):</label>
+        <select id="ctrlTank"></select>
+      </div>
+
+      <div>
+        <label for="ctrlRate">5. Скорость прокачки: <strong id="rateLabel">2 000 м³/ч</strong></label>
+        <input id="ctrlRate" type="range" min="400" max="4000" step="200" value="2000">
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar" id="pumpBar"></div>
+        <div class="progress-label" id="pumpLabel">0.0%</div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-start" id="btnStarter">СТАРТЕР (ПУСК)</button>
+        <button type="button" class="btn btn-stop" id="btnStop">СТОП</button>
+        <button type="button" class="btn btn-reset" id="btnEmpty">Сбросить целевой танк на 0%</button>
+      </div>
+
+      <div class="msg-line" id="consoleMsg">По умолчанию выбрана подача с причала J4 (зелёная точка) в блок C, танк C-01 (дизель MGO, 0%).</div>
+    </div>
+
+    <h3 id="inspTitle">Активная связка</h3>
+    <div class="kv-list" id="inspKv"></div>
+
+    <div class="disclaimer">
+      Параметры Vopak Sebarok: 83 резервуара, 1 339 579 м³ (1 300 – 56 000 м³), 9 причалов до 17,6 м и 40 000 м³ под биокомпоненты. При перекачке между танками уровень донора уменьшается, а уровень целевого танка растёт до 100,0%.
+    </div>
+  </aside>
+</main>
+
+<script>
+(function() {
+  const TOTAL_TARGET = 1339579;
+  const FUELS = {
+    MGO:   { name: "Дизель (MGO DMA)",    color: "#38bdf8", density: "0.842", sulfur: "0.08%", temp: 29 },
+    JET:   { name: "Керосин (Jet A-1)",   color: "#a855f7", density: "0.804", sulfur: "0.05%", temp: 27 },
+    VLSFO: { name: "VLSFO 0.5%",          color: "#f59e0b", density: "0.952", sulfur: "0.47%", temp: 48 },
+    HSFO:  { name: "HSFO 3.5%",           color: "#ef4444", density: "0.986", sulfur: "3.20%", temp: 56 },
+    BIO:   { name: "Биокомпонент (FAME)", color: "#22c55e", density: "0.883", sulfur: "0.00%", temp: 34 }
+  };
+
+  const PARKS = [
+    {
+      id: "A", name: "Блок A — VLSFO Север", defaultFuel: "VLSFO", color: "#f59e0b", heated: true,
+      count: 18, x: 175, y: 156, w: 176, h: 66,
+      caps: [42000, 38000, 32000, 28000, 24000, 20000, 18000, 16000, 15000, 14000, 12000, 12000, 10000, 9500, 8500, 7500, 6500, 5500]
+    },
+    {
+      id: "B", name: "Блок B — HSFO Тяжёлый", defaultFuel: "HSFO", color: "#ef4444", heated: true,
+      count: 16, x: 372, y: 144, w: 172, h: 64,
+      caps: [56000, 48000, 36000, 30000, 26000, 22000, 20000, 18000, 16000, 14000, 12000, 10000, 8500, 7000, 5500, 4500]
+    },
+    {
+      id: "C", name: "Блок C — Дизель и Керосин", defaultFuel: "MGO", color: "#38bdf8", heated: false,
+      count: 20, x: 566, y: 158, w: 174, h: 66,
+      caps: [30000, 26000, 24000, 22000, 20000, 18000, 16000, 14000, 13000, 12000, 11000, 10000, 9000, 8000, 7000, 6000, 5000, 4000, 3000, 1300]
+    },
+    {
+      id: "D", name: "Блок D — VLSFO Юг", defaultFuel: "VLSFO", color: "#f59e0b", heated: true,
+      count: 19, x: 195, y: 292, w: 205, h: 66,
+      caps: [44000, 40000, 34000, 30000, 26000, 24000, 20000, 18000, 16000, 14000, 12000, 11000, 10000, 9000, 8000, 7000, 6000, 5000, 1279]
+    },
+    {
+      id: "E", name: "Блок E — Биокомпоненты", defaultFuel: "BIO", color: "#22c55e", heated: true,
+      count: 10, x: 515, y: 292, w: 205, h: 66,
+      caps: [6000, 5500, 5000, 4500, 4000, 4000, 3500, 3000, 2500, 2000]
+    }
+  ];
+
+  let runningSum = 0;
+  const tankById = {};
+  const parkById = {};
+  PARKS.forEach((p, pi) => {
+    parkById[p.id] = p;
+    p.tanks = p.caps.map((cap, ti) => {
+      runningSum += cap;
+      const fuelKey = (p.id === "C" && ti >= 10) ? "JET" : p.defaultFuel;
+      const f = FUELS[fuelKey];
+      const fillPct = (p.id === "C" && (ti === 0 || ti === 10))
+        ? 0
+        : (ti === 1 ? 82 : (28 + ((pi * 17 + ti * 11) % 52)));
+      const t = {
+        id: `${p.id}-${String(ti + 1).padStart(2, "0")}`,
+        parkId: p.id,
+        fuelKey,
+        product: f.name,
+        color: f.color,
+        capacity: cap,
+        fillPct,
+        volume: Math.round((cap * fillPct) / 100),
+        tempMid: (f.temp - 0.4 + (ti % 2) * 0.3).toFixed(1),
+        density: f.density,
+        sulfur: f.sulfur
+      };
+      tankById[t.id] = t;
+      return t;
+    });
+    p.totalCap = p.tanks.reduce((s, t) => s + t.capacity, 0);
+  });
+  const diff = TOTAL_TARGET - runningSum;
+  if (diff !== 0) {
+    PARKS[0].tanks[0].capacity += diff;
+    PARKS[0].totalCap += diff;
+  }
+
+  const BERTHS = [
+    { id: "J1", name: "Причал J1", draft: "17.6 м", side: "top", x: 245, y: 74, vessel: "Танкер Aframax (VLSFO)" },
+    { id: "J2", name: "Причал J2", draft: "16.5 м", side: "top", x: 355, y: 74, vessel: "Свободен" },
+    { id: "J3", name: "Причал J3", draft: "15.8 м", side: "top", x: 465, y: 74, vessel: "Бункерная баржа (био / MGO)" },
+    { id: "J4", name: "Причал J4", draft: "14.2 м", side: "top", x: 575, y: 74, vessel: "Танкер MR (MGO / Jet A-1)" },
+    { id: "J5", name: "Причал J5", draft: "13.0 м", side: "top", x: 685, y: 74, vessel: "Свободен" },
+    { id: "J6", name: "Причал J6", draft: "14.5 м", side: "bot", x: 275, y: 416, vessel: "Танкер / баржа (HSFO)" },
+    { id: "J7", name: "Причал J7", draft: "15.2 м", side: "bot", x: 405, y: 416, vessel: "Танкер LR1 (параллельная бункеровка)" },
+    { id: "J8", name: "Причал J8", draft: "12.5 м", side: "bot", x: 535, y: 416, vessel: "Свободен" },
+    { id: "J9", name: "Причал J9", draft: "11.8 м", side: "bot", x: 665, y: 416, vessel: "Бункерная баржа (MGO)" }
+  ];
+  const berthById = {};
+  BERTHS.forEach(b => { berthById[b.id] = b; });
+
+  let viewedPark = parkById["C"];
+  let pumpTimer = null;
+  let activeTargetId = null;
+  let activeSourceTankId = null;
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    const node = document.createElementNS(svgNS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function fmtNum(n) {
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+
+  function renderMapBase(activeParkId) {
+    const parksLayer = document.getElementById("parksLayer");
+    parksLayer.innerHTML = "";
+    PARKS.forEach(p => {
+      const isTargetPark = activeParkId === p.id;
+      const g = el("g", { class: "park-zone" }, parksLayer);
+      el("rect", {
+        class: "zone-bg",
+        x: p.x, y: p.y, width: p.w, height: p.h, rx: 9,
+        fill: isTargetPark ? "#103229" : "#13263b",
+        stroke: isTargetPark ? "#22c55e" : p.color,
+        "stroke-width": isTargetPark ? 3.2 : 2
+      }, g);
+      const cols = Math.min(8, Math.ceil(p.count / 2));
+      for (let i = 0; i < cols; i++) {
+        el("circle", {
+          cx: p.x + 16 + i * ((p.w - 32) / Math.max(1, cols - 1)),
+          cy: p.y + 16, r: 4.5,
+          fill: isTargetPark ? "#22c55e" : p.color,
+          opacity: isTargetPark ? 0.95 : 0.72
+        }, g);
+      }
+      const t1 = el("text", {
+        x: p.x + p.w / 2, y: p.y + 39,
+        "text-anchor": "middle", fill: "#fff", "font-size": 11, "font-weight": 700
+      }, g);
+      t1.textContent = p.name;
+      const t2 = el("text", {
+        x: p.x + p.w / 2, y: p.y + 55,
+        "text-anchor": "middle", fill: isTargetPark ? "#86efac" : "#9db4cc", "font-size": 10
+      }, g);
+      t2.textContent = isTargetPark
+        ? `ПРИЁМ ТОПЛИВА · ${p.count} танков`
+        : `${p.count} танков · ${fmtNum(p.totalCap)} м³`;
+      g.addEventListener("click", () => {
+        viewedPark = p;
+        renderTankGrid();
+        renderBreadcrumbs();
+      });
+    });
+
+    const berthsLayer = document.getElementById("berthsLayer");
+    berthsLayer.innerHTML = "";
+    BERTHS.forEach(b => {
+      const g = el("g", { class: "berth-node" }, berthsLayer);
+      el("line", {
+        x1: b.x, y1: b.side === "top" ? b.y + 26 : b.y,
+        x2: b.x, y2: b.side === "top" ? 120 : 386,
+        stroke: "#48698c", "stroke-width": 2.5
+      }, g);
+      el("rect", {
+        x: b.x - 42, y: b.y, width: 84, height: 26, rx: 5,
+        fill: b.vessel === "Свободен" ? "#132233" : "#1c3b5e",
+        stroke: b.vessel === "Свободен" ? "#3b5675" : "#60a5fa",
+        "stroke-width": 1.3
+      }, g);
+      const t = el("text", {
+        x: b.x, y: b.y + 16,
+        "text-anchor": "middle", fill: "#e6eef7", "font-size": 10, "font-weight": 600
+      }, g);
+      t.textContent = `${b.id} (${b.draft})`;
+      g.addEventListener("click", () => {
+        const optVal = `BERTH:${b.id}`;
+        const sel = document.getElementById("ctrlSource");
+        if ([...sel.options].some(o => o.value === optVal)) {
+          sel.value = optVal;
+          updatePreviewRoute();
+        }
+      });
+    });
+  }
+
+  function parseSource(val) {
+    const [kind, id] = val.split(":");
+    if (kind === "BERTH") {
+      const b = berthById[id];
+      const entryY = b.side === "top" ? b.y + 13 : b.y + 13;
+      const dockY = b.side === "top" ? 118 : 388;
+      return {
+        kind, id,
+        label: `${b.id} (${b.vessel})`,
+        shortLabel: `ВХОД: ${b.id}`,
+        x: b.x, y: entryY,
+        waypoints: [[b.x, entryY], [b.x, dockY], [460, dockY], [460, 252]]
+      };
+    }
+    const t = tankById[id];
+    const p = parkById[t.parkId];
+    const sx = p.x + p.w / 2;
+    const sy = p.y + p.h / 2;
+    return {
+      kind, id,
+      tank: t,
+      label: `Танк ${t.id} (${p.name})`,
+      shortLabel: `ВХОД: ${t.id}`,
+      x: sx, y: sy,
+      waypoints: [[sx, sy], [460, 252]]
+    };
+  }
+
+  function updatePreviewRoute(isRunning) {
+    const src = parseSource(document.getElementById("ctrlSource").value);
+    const targetTank = tankById[document.getElementById("ctrlTank").value];
+    const targetPark = parkById[targetTank.parkId];
+    const tx = targetPark.x + targetPark.w / 2;
+    const ty = targetPark.y + targetPark.h / 2;
+
+    const pts = [...src.waypoints, [tx, ty]].map(pt => pt.join(",")).join(" ");
+    const layer = document.getElementById("activeRouteLayer");
+    layer.classList.remove("hidden");
+
+    const line = document.getElementById("routeLine");
+    const glow = document.getElementById("routeGlow");
+    line.setAttribute("points", pts);
+    glow.setAttribute("points", pts);
+    line.setAttribute("stroke", "#22c55e");
+    line.setAttribute("opacity", isRunning ? "1" : "0.72");
+    if (isRunning) line.classList.add("pipe-active");
+    else line.classList.remove("pipe-active");
+
+    document.getElementById("entryDot").setAttribute("cx", src.x);
+    document.getElementById("entryDot").setAttribute("cy", src.y);
+    document.getElementById("entryPulse").setAttribute("cx", src.x);
+    document.getElementById("entryPulse").setAttribute("cy", src.y);
+
+    const tagY = src.y < 110 ? src.y - 31 : src.y - 29;
+    const tagX = Math.max(10, Math.min(782, src.x - 64));
+    document.getElementById("entryTagBg").setAttribute("x", tagX);
+    document.getElementById("entryTagBg").setAttribute("y", tagY);
+    document.getElementById("entryTagTxt").setAttribute("x", tagX + 64);
+    document.getElementById("entryTagTxt").setAttribute("y", tagY + 13);
+    document.getElementById("entryTagTxt").textContent = src.shortLabel;
+
+    document.getElementById("targetDot").setAttribute("cx", tx);
+    document.getElementById("targetDot").setAttribute("cy", ty);
+
+    renderMapBase(targetPark.id);
+
+    const banner = document.getElementById("routeBanner");
+    if (isRunning) {
+      banner.classList.remove("idle");
+      banner.innerHTML = `<span>● <strong>ИДЁТ ПОДАЧА:</strong> ${src.label} → Манифольд → <strong>${targetPark.name}</strong> → танк <strong>${targetTank.id}</strong> (${targetTank.fillPct.toFixed(1)}%)</span>`;
+    } else {
+      banner.classList.add("idle");
+      banner.innerHTML = `<span>Предпросмотр трассы: <strong>${src.label}</strong> (зелёная точка) → Манифольд → <strong>${targetPark.name}</strong> → танк <strong>${targetTank.id}</strong></span>`;
+    }
+
+    setInspector("Активная связка", [
+      ["Точка входа", src.shortLabel],
+      ["Источник", src.label],
+      ["Узел", "Центральный манифольд"],
+      ["Целевая область", targetPark.name],
+      ["Целевой танк", `${targetTank.id} (${targetTank.fillPct.toFixed(1)}%)`],
+      ["Сорт в танке", targetTank.product]
+    ]);
+  }
+
+  function renderBreadcrumbs() {
+    const bc = document.getElementById("breadcrumbs");
+    bc.innerHTML = "";
+    PARKS.forEach(p => {
+      const btn = document.createElement("button");
+      btn.className = "crumb-btn" + (viewedPark.id === p.id ? " active" : "");
+      btn.textContent = `${p.id}: ${p.name.replace(/^Блок [A-E] — /, "")} (${p.count})`;
+      btn.onclick = () => {
+        viewedPark = p;
+        renderTankGrid();
+        renderBreadcrumbs();
+      };
+      bc.appendChild(btn);
+    });
+  }
+
+  function setInspector(title, pairs) {
+    document.getElementById("inspTitle").textContent = title;
+    const kv = document.getElementById("inspKv");
+    kv.innerHTML = "";
+    pairs.forEach(([k, v]) => {
+      const sk = document.createElement("span");
+      sk.className = "k";
+      sk.textContent = k;
+      const sv = document.createElement("span");
+      sv.className = "v";
+      sv.textContent = v;
+      kv.appendChild(sk);
+      kv.appendChild(sv);
+    });
+  }
+
+  function renderTankGrid() {
+    document.getElementById("subTitle").textContent = `Внутри области: ${viewedPark.name} (${viewedPark.count} танков)`;
+    const grid = document.getElementById("tankGrid");
+    grid.innerHTML = "";
+    viewedPark.tanks.forEach(t => {
+      const card = document.createElement("div");
+      const cls = ["tank-card"];
+      if (activeTargetId === t.id) cls.push("pumping");
+      else if (activeSourceTankId === t.id) cls.push("source-active");
+      card.className = cls.join(" ");
+      card.innerHTML = `
+        <div class="tank-top">
+          <span>${t.id}</span>
+          <span style="color:${activeTargetId === t.id ? "#86efac" : t.color};font-size:10px;">
+            ${activeTargetId === t.id ? "● ПРИЁМ" : (activeSourceTankId === t.id ? "▲ ДОНОР" : t.fuelKey)}
+          </span>
+        </div>
+        <div class="tank-gauge">
+          <div class="tank-fill" style="height:${t.fillPct.toFixed(1)}%;background:${t.color};"></div>
+          <div class="tank-pct">${t.fillPct.toFixed(1)}%</div>
+        </div>
+        <div class="tank-meta">
+          <span>${fmtNum(t.volume)} м³</span>
+          <span>${t.tempMid} °C</span>
+        </div>
+      `;
+      card.onclick = () => {
+        stopPump();
+        document.getElementById("ctrlPark").value = t.parkId;
+        populateTanksForPark(t.parkId, t.id);
+        document.getElementById("ctrlFuel").value = t.fuelKey;
+        updatePreviewRoute(false);
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  function syncProgress() {
+    const t = tankById[document.getElementById("ctrlTank").value];
+    if (!t) return;
+    const bar = document.getElementById("pumpBar");
+    bar.style.width = `${Math.min(100, t.fillPct).toFixed(1)}%`;
+    bar.style.background = "#22c55e";
+    document.getElementById("pumpLabel").textContent = `${t.fillPct.toFixed(1)}% (${fmtNum(t.volume)} / ${fmtNum(t.capacity)} м³)`;
+  }
+
+  const ctrlSource = document.getElementById("ctrlSource");
+  const ctrlFuel = document.getElementById("ctrlFuel");
+  const ctrlPark = document.getElementById("ctrlPark");
+  const ctrlTank = document.getElementById("ctrlTank");
+  const ctrlRate = document.getElementById("ctrlRate");
+  const msgEl = document.getElementById("consoleMsg");
+  const badgeEl = document.getElementById("pumpBadge");
+
+  PARKS.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = p.name;
+    ctrlPark.appendChild(opt);
+  });
+
+  function populateTanksForPark(parkId, preferredTankId) {
+    const p = parkById[parkId];
+    ctrlTank.innerHTML = "";
+    p.tanks.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = `${t.id} — ${t.product} (${t.fillPct.toFixed(0)}%)`;
+      ctrlTank.appendChild(opt);
+    });
+    if (preferredTankId && tankById[preferredTankId] && tankById[preferredTankId].parkId === p.id) {
+      ctrlTank.value = preferredTankId;
+    }
+    syncProgress();
+  }
+
+  function setMsg(text, kind) {
+    msgEl.textContent = text;
+    msgEl.className = "msg-line" + (kind ? " " + kind : "");
+  }
+
+  function stopPump(text, kind) {
+    if (pumpTimer) {
+      clearInterval(pumpTimer);
+      pumpTimer = null;
+    }
+    activeTargetId = null;
+    activeSourceTankId = null;
+    badgeEl.textContent = "ОСТАНОВЛЕН";
+    badgeEl.className = "badge-state";
+    renderTankGrid();
+    updatePreviewRoute(false);
+    if (text) setMsg(text, kind || "");
+  }
+
+  ctrlSource.addEventListener("change", () => {
+    stopPump();
+    updatePreviewRoute(false);
+  });
+
+  ctrlPark.addEventListener("change", () => {
+    stopPump();
+    populateTanksForPark(ctrlPark.value);
+    viewedPark = parkById[ctrlPark.value];
+    const t = tankById[ctrlTank.value];
+    if (t) ctrlFuel.value = t.fuelKey;
+    renderBreadcrumbs();
+    renderTankGrid();
+    updatePreviewRoute(false);
+  });
+
+  ctrlTank.addEventListener("change", () => {
+    stopPump();
+    syncProgress();
+    updatePreviewRoute(false);
+  });
+
+  ctrlRate.addEventListener("input", () => {
+    document.getElementById("rateLabel").textContent = `${fmtNum(ctrlRate.value)} м³/ч`;
+  });
+
+  document.getElementById("btnEmpty").addEventListener("click", () => {
+    stopPump();
+    const t = tankById[ctrlTank.value];
+    t.fillPct = 0;
+    t.volume = 0;
+    populateTanksForPark(t.parkId, t.id);
+    renderTankGrid();
+    updatePreviewRoute(false);
+    setMsg(`Танк ${t.id} сброшен на 0%. Нажмите «СТАРТЕР (ПУСК)».`, "");
+  });
+
+  document.getElementById("btnStop").addEventListener("click", () => {
+    stopPump("Подача остановлена с пульта.", "");
+  });
+
+  document.getElementById("btnStarter").addEventListener("click", () => {
+    const fuelKey = ctrlFuel.value;
+    const fuel = FUELS[fuelKey];
+    const target = tankById[ctrlTank.value];
+    const src = parseSource(ctrlSource.value);
+
+    if (src.kind === "TANK" && src.tank.id === target.id) {
+      stopPump("Нельзя перекачивать из танка в самого себя — выберите другой танк-донор или причал.", "err");
+      return;
+    }
+    if (target.fuelKey !== fuelKey || (src.kind === "TANK" && src.tank.fuelKey !== fuelKey)) {
+      stopPump();
+      badgeEl.textContent = "БЛОКИРОВКА";
+      badgeEl.className = "badge-state warn";
+      setMsg(`Блокировка сегрегации: несовместимый сорт топлива (${fuel.name}) для выбранной линии.`, "err");
+      return;
+    }
+
+    if (target.fillPct >= 100) {
+      target.fillPct = 0;
+      target.volume = 0;
+    }
+
+    stopPump();
+    activeTargetId = target.id;
+    activeSourceTankId = src.kind === "TANK" ? src.tank.id : null;
+    viewedPark = parkById[target.parkId];
+    renderBreadcrumbs();
+    renderTankGrid();
+    updatePreviewRoute(true);
+
+    badgeEl.textContent = "НАЛИВ ИДЁТ";
+    badgeEl.className = "badge-state run";
+    setMsg(`Идёт подача: ${src.shortLabel} → ${viewedPark.name} → танк ${target.id} (${fuel.name}) до 100.0%.`, "ok");
+
+    pumpTimer = setInterval(() => {
+      const stepPct = 1.25 * (Number(ctrlRate.value) / 1000);
+      const deltaVol = (target.capacity * stepPct) / 100;
+      target.fillPct = Math.min(100, target.fillPct + stepPct);
+      target.volume = Math.round((target.capacity * target.fillPct) / 100);
+
+      if (src.kind === "TANK") {
+        src.tank.volume = Math.max(0, src.tank.volume - deltaVol);
+        src.tank.fillPct = (src.tank.volume / src.tank.capacity) * 100;
+      }
+
+      syncProgress();
+      renderTankGrid();
+      updatePreviewRoute(true);
+
+      if (target.fillPct >= 100) {
+        target.fillPct = 100;
+        target.volume = target.capacity;
+        populateTanksForPark(target.parkId, target.id);
+        stopPump(`Готово: от ${src.shortLabel} танк ${target.id} заполнен на 100.0% (${fmtNum(target.capacity)} м³).`, "ok");
+      }
+    }, 100);
+  });
+
+  ctrlPark.value = "C";
+  populateTanksForPark("C", "C-01");
+  ctrlFuel.value = "MGO";
+  ctrlSource.value = "BERTH:J4";
+  renderBreadcrumbs();
+  renderTankGrid();
+  updatePreviewRoute(false);
+})();
+</script>
+</body>
+</html>
