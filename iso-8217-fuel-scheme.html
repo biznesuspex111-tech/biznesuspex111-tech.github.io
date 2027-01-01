@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISO 8217:2024 — Принципиальная схема топливной системы</title>
+  <style>
+    :root {
+      --bg: #07111e;
+      --panel: #0d1c2e;
+      --line: #1e3754;
+      --text: #e6f0fa;
+      --muted: #8ea8c5;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --hot: #fb923c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; display: grid; gap: 12px; }
+    .bar, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    h2 { margin: 0 0 8px 0; font-size: 15px; font-weight: 700; color: #bae6fd; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button {
+      background: #10253d;
+      color: var(--text);
+      border: 1px solid #2b4c70;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.active { background: #164e78; border-color: var(--accent); }
+    button.reset { background: #143627; border-color: var(--ok); }
+    button.eca-blink {
+      animation: pulseWarn 0.9s infinite;
+      background: #4d2608;
+      border-color: var(--warn);
+      color: #fde68a;
+      font-weight: 700;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+      50% { box-shadow: 0 0 14px 3px rgba(245, 158, 11, 0.95); }
+    }
+    .stand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      align-items: center;
+    }
+    .kpi {
+      background: #091524;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .kpi b { display: block; font-size: 16px; margin-top: 2px; color: var(--accent); }
+    .kpi.alarm { border-color: var(--bad); background: #2b1014; }
+    .kpi.alarm b { color: #fca5a5; }
+    .svg-box {
+      overflow-x: auto;
+      background: #060f1b;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px;
+    }
+    svg { width: 100%; min-width: 1080px; height: auto; display: block; }
+    .sec-title { fill: #7dd3fc; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; }
+    .mech-label { fill: #dcebfa; font-size: 10.5px; font-weight: 600; text-anchor: middle; }
+    .mech-sub { fill: #8ea8c5; font-size: 9.2px; text-anchor: middle; }
+    .body-stroke { fill: #0e2238; stroke: #4d7ca8; stroke-width: 2; }
+    .pipe { fill: none; stroke: #38bdf8; stroke-width: 3.4; }
+    .pipe-hot { fill: none; stroke: #fb923c; stroke-width: 2.8; stroke-dasharray: 8 5; }
+    .pipe-drain { fill: none; stroke: #94a3b8; stroke-width: 2.2; stroke-dasharray: 5 4; }
+    .pipe-gas { fill: none; stroke: #a78bfa; stroke-width: 3.2; }
+    .flow-anim { stroke-dasharray: 10 8; animation: dash 1.2s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -36; } }
+    .unit-warn .body-stroke {
+      stroke: var(--bad) !important;
+      stroke-width: 3 !important;
+      filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.85));
+    }
+    .unit-eca .body-stroke { stroke: var(--warn) !important; stroke-width: 3 !important; }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .sl {
+      background: #091524;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .sl-top { display: flex; justify-content: space-between; margin-bottom: 4px; gap: 6px; }
+    .sl input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .dev-list { display: grid; gap: 6px; margin-top: 8px; }
+    .dev-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      background: rgba(127, 29, 29, 0.28);
+      font-size: 13px;
+    }
+    .ok-banner {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      background: rgba(20, 83, 45, 0.25);
+      font-size: 13px;
+      color: #bbf7d0;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; }
+    th { color: #93c5fd; font-weight: 600; }
+    tr.row-bad td { color: #fecaca; background: rgba(127, 29, 29, 0.25); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div>
+      <h1>ISO 8217:2024 — Принципиальная схема топливной системы</h1>
+      <div class="sub">12 механизмов в разрезе, расходный танк, зона ECA (SOx ≤ 0,10 %), стенд режимов танкера</div>
+    </div>
+    <div class="controls-row">
+      <label for="gradeSel" class="sub">Марка топлива:</label>
+      <select id="gradeSel"></select>
+      <button id="ecaBtn" type="button">Подход к зоне ECA (0,10 % S)</button>
+      <button id="refillBtn" type="button">Долить Узел 3 (из Узла 1)</button>
+      <button id="resetBtn" class="reset" type="button">Нормальное положение (сброс)</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="controls-row" style="margin-bottom:10px;">
+      <span class="sub">Режим танкера:</span>
+      <button type="button" class="mode-btn" data-mode="stop">Стоянка (0 уз)</button>
+      <button type="button" class="mode-btn" data-mode="turn">Маневрирование / поворот</button>
+      <button type="button" class="mode-btn" data-mode="ballast">Переход в балласте</button>
+      <button type="button" class="mode-btn active" data-mode="laden">Полный ход в грузу</button>
+    </div>
+    <div class="stand-grid">
+      <div class="sl">
+        <div class="sl-top"><span>Скорость хода</span><b id="speedVal">14.0 уз</b></div>
+        <input id="speedSl" type="range" min="0" max="18" step="0.5" value="14">
+      </div>
+      <div class="sl">
+        <div class="sl-top"><span>Угол перекладки руля</span><b id="rudderVal">0°</b></div>
+        <input id="rudderSl" type="range" min="-35" max="35" step="1" value="0">
+      </div>
+      <div class="kpi">Расход топлива<b id="consVal">0 т/сут</b></div>
+      <div class="kpi">Подача на выходе Узла 3<b id="flowVal">0 л/ч</b></div>
+      <div class="kpi" id="tankKpi">Остаток в расходном танке (Узел 3)<b id="tankVal">76.0 %</b></div>
+    </div>
+  </div>
+
+  <div class="svg-box">
+    <svg id="scheme" viewBox="0 0 1220 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+        </marker>
+        <marker id="arrHot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/>
+        </marker>
+        <marker id="arrDrain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="arrGas" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+        </marker>
+      </defs>
+
+      <text x="158" y="24" class="sec-title" text-anchor="middle">1. ХРАНЕНИЕ И ОЧИСТКА ТОПЛИВА</text>
+      <text x="580" y="24" class="sec-title" text-anchor="middle">2. БУСТЕРНЫЙ МОДУЛЬ</text>
+      <text x="1036" y="24" class="sec-title" text-anchor="middle">3. ДВИГАТЕЛЬ И ВЫХЛОП</text>
+      <line x1="318" y1="12" x2="318" y2="395" stroke="#18304a" stroke-dasharray="4 6"/>
+      <line x1="844" y1="12" x2="844" y2="395" stroke="#18304a" stroke-dasharray="4 6"/>
+
+      <path id="p12" class="pipe flow-anim" d="M 96 155 L 130 155" marker-end="url(#arrBlue)"/>
+      <path id="p23" class="pipe flow-anim" d="M 206 155 L 236 155" marker-end="url(#arrBlue)"/>
+      <path id="p34" class="pipe flow-anim" d="M 296 155 L 346 155" marker-end="url(#arrBlue)"/>
+      <path id="p45" class="pipe flow-anim" d="M 402 155 L 436 155" marker-end="url(#arrBlue)"/>
+      <path id="p56" class="pipe flow-anim" d="M 498 155 L 532 155" marker-end="url(#arrBlue)"/>
+      <path class="pipe" d="M 520 155 L 520 100 L 600 100 L 600 155" marker-mid="url(#arrBlue)"/>
+      <text x="560" y="92" class="mech-sub">байпас</text>
+      <path id="p67" class="pipe flow-anim" d="M 590 155 L 622 155" marker-end="url(#arrBlue)"/>
+      <path id="p78" class="pipe flow-anim" d="M 678 155 L 706 155" marker-end="url(#arrBlue)"/>
+      <path id="p89" class="pipe flow-anim" d="M 762 155 L 784 155" marker-end="url(#arrBlue)"/>
+      <path id="p910" class="pipe flow-anim" d="M 832 155 L 870 155" marker-end="url(#arrBlue)"/>
+      <path id="p1011" class="pipe flow-anim" d="M 926 140 L 972 108" marker-end="url(#arrBlue)"/>
+      <path id="p1112" class="pipe-gas flow-anim" d="M 1066 118 L 1120 118" marker-end="url(#arrGas)"/>
+      <path id="pRet" class="pipe-hot flow-anim" d="M 898 205 L 898 334 L 650 334 L 650 214" marker-end="url(#arrHot)"/>
+      <text x="774" y="352" fill="#fdba74" font-size="10.5" text-anchor="middle">Горячий возврат от ТНВД (Узел 10) → Узел 7</text>
+      <path class="pipe-drain" d="M 168 208 L 168 278" marker-end="url(#arrDrain)"/>
+      <text x="168" y="294" class="mech-sub">Вода и шлам</text>
+
+      <!-- Узел 1: Танк запаса и насос -->
+      <g id="u1" transform="translate(30,98)">
+        <path class="body-stroke" d="M 6 12 Q 33 0 60 12 L 60 94 Q 33 106 6 94 Z"/>
+        <path d="M 9 46 Q 33 40 57 46 L 57 91 Q 33 101 9 91 Z" fill="#0369a1" opacity="0.72"/>
+        <path d="M 14 78 L 22 68 L 30 78 L 38 68 L 46 78 L 52 72" fill="none" stroke="#fb923c" stroke-width="2"/>
+        <circle cx="56" cy="57" r="8" fill="#0b1929" stroke="#38bdf8" stroke-width="1.8"/>
+        <path d="M 53 53 L 60 57 L 53 61 Z" fill="#38bdf8"/>
+        <text x="33" y="124" class="mech-label">1. Танк запаса</text>
+        <text x="33" y="137" class="mech-sub">и насос</text>
+      </g>
+
+      <!-- Узел 2: Отстойник и сепаратор ALCAP -->
+      <g id="u2" transform="translate(132,98)">
+        <path class="body-stroke" d="M 4 22 L 24 8 L 50 8 L 70 22 L 70 86 L 52 104 L 22 104 L 4 86 Z"/>
+        <g id="rotorSep" transform="translate(37,56)">
+          <line x1="-18" y1="-16" x2="18" y2="-16" stroke="#7dd3fc" stroke-width="2"/>
+          <line x1="-22" y1="-6" x2="22" y2="-6" stroke="#7dd3fc" stroke-width="2"/>
+          <line x1="-22" y1="4" x2="22" y2="4" stroke="#7dd3fc" stroke-width="2"/>
+          <line x1="-18" y1="14" x2="18" y2="14" stroke="#7dd3fc" stroke-width="2"/>
+          <line x1="0" y1="-34" x2="0" y2="34" stroke="#e0f2fe" stroke-width="2.2"/>
+        </g>
+        <rect x="14" y="88" width="46" height="10" rx="3" fill="#0ea5e9" opacity="0.45"/>
+        <text x="37" y="124" class="mech-label">2. Отстойник</text>
+        <text x="37" y="137" class="mech-sub">и ALCAP</text>
+      </g>
+
+      <!-- Узел 3: Расходный танк -->
+      <g id="u3" transform="translate(238,98)">
+        <path class="body-stroke" d="M 6 12 Q 30 2 54 12 L 54 96 Q 30 104 6 96 Z"/>
+        <rect id="u3Fuel" x="9" y="48" width="42" height="47" rx="3" fill="#0284c7"/>
+        <circle id="u3Lamp" cx="46" cy="20" r="5" fill="#22c55e" stroke="#06121f" stroke-width="1.2"/>
+        <text id="u3Pct" x="30" y="64" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">76%</text>
+        <text x="30" y="124" class="mech-label">3. Расходный</text>
+        <text x="30" y="137" class="mech-sub">танк</text>
+      </g>
+
+      <!-- Узел 4: 3-ходовой клапан сортов -->
+      <g id="u4" transform="translate(348,125)">
+        <polygon class="body-stroke" points="2,14 26,30 2,46"/>
+        <polygon class="body-stroke" points="52,14 28,30 52,46"/>
+        <polygon class="body-stroke" points="14,56 27,31 40,56"/>
+        <line x1="27" y1="30" x2="27" y2="8" stroke="#93c5fd" stroke-width="2.2"/>
+        <line id="valveGate" x1="12" y1="8" x2="25" y2="8" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+        <text x="27" y="97" class="mech-label">4. 3-ход. клапан</text>
+        <text id="u4Mode" x="27" y="110" class="mech-sub">Основной сорт</text>
+      </g>
+
+      <!-- Узел 5: Питательные насосы -->
+      <g id="u5" transform="translate(437,124)">
+        <circle class="body-stroke" cx="30" cy="31" r="26"/>
+        <g id="pumpGear" transform="translate(30,31)">
+          <circle r="13" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5 3"/>
+          <circle r="4" fill="#bae6fd"/>
+        </g>
+        <text x="30" y="98" class="mech-label">5. Питательные</text>
+        <text x="30" y="111" class="mech-sub">насосы</text>
+      </g>
+
+      <!-- Узел 6: Автофильтр и байпас -->
+      <g id="u6" transform="translate(534,116)">
+        <path class="body-stroke" d="M 8 10 L 48 10 L 52 72 Q 28 84 4 72 Z"/>
+        <line x1="14" y1="22" x2="42" y2="62" stroke="#7dd3fc" stroke-width="1.4"/>
+        <line x1="42" y1="22" x2="14" y2="62" stroke="#7dd3fc" stroke-width="1.4"/>
+        <line x1="28" y1="14" x2="28" y2="70" stroke="#bae6fd" stroke-width="1.8"/>
+        <text x="28" y="106" class="mech-label">6. Автофильтр</text>
+        <text x="28" y="119" class="mech-sub">и байпас</text>
+      </g>
+
+      <!-- Узел 7: Смесительный танк с воздухоотводчиком -->
+      <g id="u7" transform="translate(623,98)">
+        <path class="body-stroke" d="M 22 4 L 32 4 L 32 16 L 50 22 L 50 96 Q 27 108 4 96 L 4 22 L 22 16 Z"/>
+        <circle cx="27" cy="11" r="4" fill="#fbbf24"/>
+        <path d="M 8 56 Q 27 48 46 56 L 46 92 Q 27 101 8 92 Z" fill="#0284c7" opacity="0.65"/>
+        <text x="27" y="124" class="mech-label">7. Смесит. танк</text>
+        <text x="27" y="137" class="mech-sub">воздухоотводчик</text>
+      </g>
+
+      <!-- Узел 8: Циркуляция и вискозиметр -->
+      <g id="u8" transform="translate(707,114)">
+        <path class="body-stroke" d="M 4 14 L 50 14 L 50 68 L 4 68 Z"/>
+        <path d="M 10 28 L 44 28 M 10 42 L 44 42 M 10 56 L 44 56" stroke="#fb923c" stroke-width="2.2"/>
+        <circle cx="27" cy="6" r="11" fill="#091524" stroke="#38bdf8" stroke-width="1.8"/>
+        <line x1="27" y1="6" x2="34" y2="1" stroke="#fde047" stroke-width="2"/>
+        <text x="27" y="108" class="mech-label">8. Циркуляция</text>
+        <text x="27" y="121" class="mech-sub">и вискозиметр</text>
+      </g>
+
+      <!-- Узел 9: Контрольный фильтр -->
+      <g id="u9" transform="translate(785,120)">
+        <path class="body-stroke" d="M 6 6 L 40 6 L 40 66 Q 23 74 6 66 Z"/>
+        <line x1="15" y1="14" x2="15" y2="60" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="23" y1="14" x2="23" y2="60" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="31" y1="14" x2="31" y2="60" stroke="#7dd3fc" stroke-width="1.6"/>
+        <text x="23" y="102" class="mech-label">9. Контр.</text>
+        <text x="23" y="115" class="mech-sub">фильтр</text>
+      </g>
+
+      <!-- Узел 10: ТНВД и форсунки -->
+      <g id="u10" transform="translate(872,108)">
+        <path class="body-stroke" d="M 8 10 L 46 10 L 46 84 L 8 84 Z"/>
+        <rect id="plunger" x="21" y="34" width="12" height="32" rx="2" fill="#38bdf8"/>
+        <circle cx="27" cy="74" r="7" fill="#091524" stroke="#93c5fd" stroke-width="1.8"/>
+        <text x="27" y="114" class="mech-label">10. ТНВД</text>
+        <text x="27" y="127" class="mech-sub">и форсунки</text>
+      </g>
+
+      <!-- Узел 11: Цилиндр и поршень (разрез) -->
+      <g id="u11" transform="translate(966,54)">
+        <path class="body-stroke" d="M 14 26 L 92 26 L 92 172 L 104 204 Q 53 242 2 204 L 14 172 Z"/>
+        <line x1="36" y1="14" x2="36" y2="30" stroke="#38bdf8" stroke-width="3.2"/>
+        <line x1="70" y1="14" x2="70" y2="30" stroke="#a78bfa" stroke-width="3.2"/>
+        <line x1="53" y1="10" x2="53" y2="34" stroke="#fbbf24" stroke-width="3"/>
+        <polygon id="spray" points="53,35 31,72 75,72" fill="#fb923c" opacity="0"/>
+        <g id="pistonGroup" transform="translate(0,0)">
+          <rect x="20" y="42" width="66" height="44" rx="4" fill="#64748b" stroke="#e2e8f0" stroke-width="1.8"/>
+          <line x1="20" y1="50" x2="86" y2="50" stroke="#f8fafc" stroke-width="2"/>
+          <line x1="20" y1="57" x2="86" y2="57" stroke="#f8fafc" stroke-width="2"/>
+          <line x1="20" y1="64" x2="86" y2="64" stroke="#cbd5e1" stroke-width="1.5"/>
+          <circle cx="53" cy="76" r="5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+        </g>
+        <line id="conRod" x1="53" y1="76" x2="53" y2="204" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="53" cy="204" r="24" fill="none" stroke="#475569" stroke-width="2.2" stroke-dasharray="4 4"/>
+        <circle id="crankPin" cx="53" cy="224" r="5.5" fill="#38bdf8"/>
+        <circle cx="53" cy="204" r="4" fill="#e2e8f0"/>
+        <text x="53" y="252" class="mech-label">11. Цилиндр и поршень</text>
+        <text id="rpmPhase" x="53" y="266" class="mech-sub">95 об/мин • Рабочий ход</text>
+      </g>
+
+      <!-- Узел 12: Клапан и выхлоп (EGCS) -->
+      <g id="u12" transform="translate(1122,76)">
+        <path class="body-stroke" d="M 18 6 L 44 6 L 44 18 L 62 32 L 62 124 L 8 124 L 8 32 L 18 18 Z"/>
+        <path d="M 16 54 L 54 54 M 16 74 L 54 74 M 16 94 L 54 94" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="35" y="146" class="mech-label">12. Выхлоп</text>
+        <text x="35" y="159" class="mech-sub">и EGCS</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="panel">
+    <h2>Параметры топлива (при сдвиге подсвечивается затронутый механизм)</h2>
+    <div id="slidersBox" class="sliders"></div>
+    <div id="devBox" class="dev-list"></div>
+  </div>
+
+  <div class="panel">
+    <h2 id="specTitle">Спецификация нормы ISO 8217:2024</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Параметр</th>
+            <th>Норма по стандарту</th>
+            <th>Текущее значение</th>
+            <th>Затронутый узел</th>
+          </tr>
+        </thead>
+        <tbody id="specBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const GRADES = {
+  "DMA": {
+    table: "Таблица 1 (дистилляты, 40 °C)",
+    base: { visc: 3.4, dens: 855, sulphur: 0.08, water: 0.05, alsi: 0, mcr: 0.12, pour: -9, flash: 64 },
+    lim: { viscMin: 2.0, viscMax: 6.0, densMax: 890, sMax: 0.10, waterMax: 0.30, alsiMax: 15, mcrMax: 0.30, pourMax: -6, flashMin: 60 }
+  },
+  "DMZ": {
+    table: "Таблица 1 (дистилляты, 40 °C)",
+    base: { visc: 4.1, dens: 865, sulphur: 0.08, water: 0.05, alsi: 0, mcr: 0.12, pour: -9, flash: 65 },
+    lim: { viscMin: 3.0, viscMax: 6.0, densMax: 890, sMax: 0.10, waterMax: 0.30, alsiMax: 15, mcrMax: 0.30, pourMax: -6, flashMin: 60 }
+  },
+  "DMB": {
+    table: "Таблица 1 (дистилляты, 40 °C)",
+    base: { visc: 5.5, dens: 880, sulphur: 0.10, water: 0.10, alsi: 5, mcr: 0.15, pour: -3, flash: 64 },
+    lim: { viscMin: 2.0, viscMax: 11.0, densMax: 900, sMax: 0.50, waterMax: 0.30, alsiMax: 25, mcrMax: 0.30, pourMax: 0, flashMin: 60 }
+  },
+  "RMG 380-0.5": {
+    table: "Таблица 2 (остаточные S ≤ 0,50 %, 50 °C)",
+    base: { visc: 260, dens: 965, sulphur: 0.42, water: 0.15, alsi: 28, mcr: 11, pour: 12, flash: 72 },
+    lim: { viscMin: 120, viscMax: 380, densMax: 991, sMax: 0.50, waterMax: 0.50, alsiMax: 60, mcrMax: 18, pourMax: 30, flashMin: 60 }
+  },
+  "RMK 500-0.5": {
+    table: "Таблица 2 (остаточные S ≤ 0,50 %, 50 °C)",
+    base: { visc: 390, dens: 996, sulphur: 0.44, water: 0.20, alsi: 34, mcr: 14, pour: 15, flash: 74 },
+    lim: { viscMin: 150, viscMax: 500, densMax: 1010, sMax: 0.50, waterMax: 0.50, alsiMax: 60, mcrMax: 20, pourMax: 30, flashMin: 60 }
+  },
+  "RF 380": {
+    table: "Таблица 3 (био-остаточные FAME, 50 °C)",
+    base: { visc: 240, dens: 960, sulphur: 0.38, water: 0.18, alsi: 25, mcr: 10, pour: 12, flash: 75 },
+    lim: { viscMin: 120, viscMax: 380, densMax: 991, sMax: 0.50, waterMax: 0.50, alsiMax: 60, mcrMax: 18, pourMax: 30, flashMin: 60 }
+  },
+  "RMG 380H": {
+    table: "Таблица 4 (остаточные S > 0,50 %, 50 °C)",
+    base: { visc: 290, dens: 978, sulphur: 2.40, water: 0.20, alsi: 32, mcr: 13, pour: 9, flash: 70 },
+    lim: { viscMin: 120, viscMax: 380, densMax: 991, sMax: 3.50, waterMax: 0.50, alsiMax: 60, mcrMax: 18, pourMax: 30, flashMin: 60 }
+  }
+};
+
+const PARAMS = [
+  { key: "dens", label: "Плотность при 15 °C", unit: "кг/м³", min: 820, max: 1020, step: 1, node: "u2", nodeName: "Узел 2 (Отстойник и ALCAP)" },
+  { key: "visc", label: "Кинематическая вязкость", unit: "мм²/с", min: 1.5, max: 550, step: 0.5, node: "u8", nodeName: "Узел 8 (Циркуляция и вискозиметр)" },
+  { key: "sulphur", label: "Сера (S)", unit: "% масс.", min: 0.01, max: 3.8, step: 0.01, node: "u12", nodeName: "Узел 12 (Выхлоп и EGCS)" },
+  { key: "water", label: "Вода", unit: "% об.", min: 0, max: 1.2, step: 0.01, node: "u2", nodeName: "Узел 2 (Отстойник и ALCAP)" },
+  { key: "alsi", label: "Кат. частицы (Al+Si)", unit: "мг/кг", min: 0, max: 90, step: 1, node: "u10", nodeName: "Узел 10 (ТНВД и форсунки)" },
+  { key: "mcr", label: "Углеродистый остаток (MCR)", unit: "% масс.", min: 0.05, max: 24, step: 0.05, node: "u11", nodeName: "Узел 11 (Цилиндр и поршень)" },
+  { key: "pour", label: "Температура застывания", unit: "°C", min: -20, max: 38, step: 1, node: "u1", nodeName: "Узел 1 (Танк запаса и насос)" },
+  { key: "flash", label: "Температура вспышки", unit: "°C", min: 45, max: 95, step: 1, node: "u7", nodeName: "Узел 7 (Смесительный танк)" }
+];
+
+let gradeKey = "RMG 380-0.5";
+let cur = Object.assign({}, GRADES[gradeKey].base);
+let ecaActive = false;
+let tankPct = 76.0;
+let shipMode = "laden";
+let angle = 0;
+
+const gradeSel = document.getElementById("gradeSel");
+Object.keys(GRADES).forEach(function (k) {
+  const o = document.createElement("option");
+  o.value = k;
+  o.textContent = k;
+  if (k === gradeKey) o.selected = true;
+  gradeSel.appendChild(o);
+});
+
+function buildSliders() {
+  const box = document.getElementById("slidersBox");
+  box.innerHTML = "";
+  PARAMS.forEach(function (p) {
+    const div = document.createElement("div");
+    div.className = "sl";
+    const top = document.createElement("div");
+    top.className = "sl-top";
+    const lbl = document.createElement("span");
+    lbl.textContent = p.label;
+    const val = document.createElement("b");
+    val.id = "val_" + p.key;
+    val.textContent = cur[p.key] + " " + p.unit;
+    top.appendChild(lbl);
+    top.appendChild(val);
+
+    const inp = document.createElement("input");
+    inp.id = "sl_" + p.key;
+    inp.type = "range";
+    inp.min = String(p.min);
+    inp.max = String(p.max);
+    inp.step = String(p.step);
+    inp.value = String(cur[p.key]);
+    inp.addEventListener("input", function (e) {
+      cur[p.key] = parseFloat(e.target.value);
+      document.getElementById("val_" + p.key).textContent = cur[p.key] + " " + p.unit;
+      evaluate();
+    });
+
+    div.appendChild(top);
+    div.appendChild(inp);
+    box.appendChild(div);
+  });
+}
+
+function evaluate() {
+  const g = GRADES[gradeKey];
+  const sCap = ecaActive ? Math.min(g.lim.sMax, 0.10) : g.lim.sMax;
+  document.querySelectorAll("g[id^='u']").forEach(function (el) {
+    el.classList.remove("unit-warn", "unit-eca");
+  });
+  if (ecaActive) document.getElementById("u4").classList.add("unit-eca");
+  document.getElementById("valveGate").setAttribute("x2", ecaActive ? "42" : "25");
+  document.getElementById("u4Mode").textContent = ecaActive ? "ECA ≤ 0,10 % S" : "Основной сорт";
+
+  const devs = [];
+  const tbody = document.getElementById("specBody");
+  tbody.innerHTML = "";
+  document.getElementById("specTitle").textContent = "Спецификация нормы ISO 8217:2024 — " + gradeKey + " (" + g.table + ")";
+
+  PARAMS.forEach(function (p) {
+    let normText = "";
+    let diff = 0;
+    const v = cur[p.key];
+    if (p.key === "dens") {
+      normText = "макс. " + g.lim.densMax + " " + p.unit;
+      if (v > g.lim.densMax) diff = +(v - g.lim.densMax).toFixed(1);
+    } else if (p.key === "visc") {
+      normText = g.lim.viscMin + "–" + g.lim.viscMax + " " + p.unit;
+      if (v > g.lim.viscMax) diff = +(v - g.lim.viscMax).toFixed(1);
+      if (v < g.lim.viscMin) diff = -(g.lim.viscMin - v).toFixed(1);
+    } else if (p.key === "sulphur") {
+      normText = "макс. " + sCap.toFixed(2) + " " + p.unit;
+      if (v > sCap) diff = +(v - sCap).toFixed(2);
+    } else if (p.key === "water") {
+      normText = "макс. " + g.lim.waterMax.toFixed(2) + " " + p.unit;
+      if (v > g.lim.waterMax) diff = +(v - g.lim.waterMax).toFixed(2);
+    } else if (p.key === "alsi") {
+      normText = "макс. " + g.lim.alsiMax + " " + p.unit;
+      if (v > g.lim.alsiMax) diff = +(v - g.lim.alsiMax).toFixed(0);
+    } else if (p.key === "mcr") {
+      normText = "макс. " + g.lim.mcrMax + " " + p.unit;
+      if (v > g.lim.mcrMax) diff = +(v - g.lim.mcrMax).toFixed(2);
+    } else if (p.key === "pour") {
+      normText = "макс. " + g.lim.pourMax + " " + p.unit;
+      if (v > g.lim.pourMax) diff = +(v - g.lim.pourMax).toFixed(0);
+    } else if (p.key === "flash") {
+      normText = "мин. " + g.lim.flashMin + " " + p.unit;
+      if (v < g.lim.flashMin) diff = -(g.lim.flashMin - v).toFixed(0);
+    }
+
+    const tr = document.createElement("tr");
+    if (diff !== 0) {
+      tr.className = "row-bad";
+      document.getElementById(p.node).classList.add("unit-warn");
+      const sign = diff > 0 ? "+" + diff : String(diff);
+      devs.push(p.nodeName + ": " + p.label + " выходит за норму на " + sign + " " + p.unit);
+    }
+
+    [p.label, normText, v + " " + p.unit, p.nodeName].forEach(function (txt) {
+      const td = document.createElement("td");
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  const devBox = document.getElementById("devBox");
+  devBox.innerHTML = "";
+  if (devs.length) {
+    devs.forEach(function (d) {
+      const item = document.createElement("div");
+      item.className = "dev-item";
+      item.textContent = d;
+      devBox.appendChild(item);
+    });
+  } else {
+    const ok = document.createElement("div");
+    ok.className = "ok-banner";
+    ok.textContent = "Все параметры топлива в пределах нормы ISO 8217:2024 для марки " + gradeKey + ".";
+    devBox.appendChild(ok);
+  }
+}
+
+gradeSel.addEventListener("change", function () {
+  gradeKey = gradeSel.value;
+  cur = Object.assign({}, GRADES[gradeKey].base);
+  buildSliders();
+  evaluate();
+});
+
+document.getElementById("resetBtn").addEventListener("click", function () {
+  ecaActive = false;
+  document.getElementById("ecaBtn").classList.remove("eca-blink");
+  cur = Object.assign({}, GRADES[gradeKey].base);
+  tankPct = 76.0;
+  buildSliders();
+  evaluate();
+});
+
+document.getElementById("ecaBtn").addEventListener("click", function (e) {
+  ecaActive = !ecaActive;
+  e.target.classList.toggle("eca-blink", ecaActive);
+  evaluate();
+});
+
+document.getElementById("refillBtn").addEventListener("click", function () {
+  tankPct = 92.0;
+});
+
+document.querySelectorAll(".mode-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".mode-btn").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    shipMode = btn.dataset.mode;
+    const sp = document.getElementById("speedSl");
+    const rd = document.getElementById("rudderSl");
+    if (shipMode === "stop") { sp.value = "0"; rd.value = "0"; }
+    if (shipMode === "turn") { sp.value = "8"; rd.value = "22"; }
+    if (shipMode === "ballast") { sp.value = "15"; rd.value = "0"; }
+    if (shipMode === "laden") { sp.value = "14"; rd.value = "0"; }
+  });
+});
+
+function tick() {
+  const spd = parseFloat(document.getElementById("speedSl").value);
+  const rud = parseFloat(document.getElementById("rudderSl").value);
+  document.getElementById("speedVal").textContent = spd.toFixed(1) + " уз";
+  document.getElementById("rudderVal").textContent = rud + "°";
+
+  const loadFactor = shipMode === "ballast" ? 0.78 : shipMode === "stop" ? 0.15 : 1.0;
+  const turnPenalty = 1 + Math.abs(rud) * 0.012;
+  const tDay = spd === 0 ? 1.8 : (1.8 + 0.014 * Math.pow(spd, 2.85) * loadFactor) * turnPenalty;
+  const lHour = (tDay * 1000) / (24 * (cur.dens / 1000));
+  const rpm = spd === 0 ? 0 : Math.round(spd * 6.8 * (shipMode === "ballast" ? 0.94 : 1.0));
+
+  document.getElementById("consVal").textContent = tDay.toFixed(1) + " т/сут";
+  document.getElementById("flowVal").textContent = Math.round(lHour) + " л/ч";
+
+  tankPct = Math.max(0, tankPct - tDay * 0.0022);
+  document.getElementById("tankVal").textContent = tankPct.toFixed(1) + " %";
+  document.getElementById("u3Pct").textContent = Math.round(tankPct) + "%";
+  const h = Math.max(2, (tankPct / 100) * 61);
+  document.getElementById("u3Fuel").setAttribute("y", String(95 - h));
+  document.getElementById("u3Fuel").setAttribute("height", String(h));
+  const low = tankPct < 20;
+  document.getElementById("u3Lamp").setAttribute("fill", low ? "#ef4444" : "#22c55e");
+  document.getElementById("u3Fuel").setAttribute("fill", low ? "#dc2626" : "#0284c7");
+  document.getElementById("tankKpi").classList.toggle("alarm", low);
+
+  angle = (angle + rpm * 0.09) % 720;
+  const rad = (angle * Math.PI) / 180;
+  const stroke = (1 - Math.cos(rad)) * 32;
+  document.getElementById("pistonGroup").setAttribute("transform", "translate(0," + stroke + ")");
+  const px = 53 + Math.sin(rad) * 20;
+  const py = 204 + Math.cos(rad) * 20;
+  document.getElementById("crankPin").setAttribute("cx", String(px));
+  document.getElementById("crankPin").setAttribute("cy", String(py));
+  document.getElementById("conRod").setAttribute("y1", String(76 + stroke));
+  document.getElementById("conRod").setAttribute("x2", String(px));
+  document.getElementById("conRod").setAttribute("y2", String(py));
+  document.getElementById("spray").setAttribute("opacity", rpm > 0 && angle >= 352 && angle <= 388 ? "0.9" : "0");
+  document.getElementById("plunger").setAttribute("y", String(34 - Math.sin(rad) * 8));
+  document.getElementById("pumpGear").setAttribute("transform", "translate(30,31) rotate(" + (angle * 1.5) + ")");
+  document.getElementById("rotorSep").setAttribute("transform", "translate(37,56) scale(" + (0.7 + 0.3 * Math.cos(rad * 2)) + ",1)");
+
+  const phase = rpm === 0 ? "Стоп" : angle < 180 ? "Впуск" : angle < 360 ? "Сжатие" : angle < 540 ? "Рабочий ход" : "Выпуск";
+  document.getElementById("rpmPhase").textContent = rpm + " об/мин • " + phase;
+  requestAnimationFrame(tick);
+}
+
+buildSliders();
+evaluate();
+tick();
+</script>
+</body>
+</html>
