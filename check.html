@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Проверка файлов корневой папки — Granit Marine Bunker</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 14px 40px;
+      background: #f5f6f8;
+      color: #1a1a1a;
+      line-height: 1.45;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; }
+    .note { font-size: 0.88rem; color: #475467; margin: 0 0 14px; }
+    .top-link {
+      display: inline-block;
+      margin-bottom: 14px;
+      color: #0b57d0;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .status {
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .card a {
+      color: #0b57d0;
+      font-weight: 700;
+      font-size: 0.96rem;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .card a:hover { text-decoration: underline; }
+    .title { font-size: 0.88rem; color: #1d2939; margin-top: 4px; }
+    .meta { font-size: 0.78rem; color: #667085; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <a class="top-link" href="./index.html">← На главную (index.html)</a>
+  <h1>Файлы корневой папки в открытом виде</h1>
+  <p class="note">Список загружается напрямую из репозитория <strong>biznesuspex111-tech/biznesuspex111-tech.github.io</strong> (ветка <code>main</code>) вместе с размером и заголовком <code>&lt;title&gt;</code> каждого HTML-файла.</p>
+  <div class="status" id="status">Загрузка списка файлов...</div>
+  <div id="list"></div>
+
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      const list = document.getElementById("list");
+      const apiUrl = "https://api.github.com/repos/biznesuspex111-tech/biznesuspex111-tech.github.io/contents/?ref=main";
+
+      try {
+        const res = await fetch(apiUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const items = await res.json();
+        const files = items
+          .filter((item) => item.type === "file")
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        status.textContent = `Найдено файлов в корне: ${files.length}`;
+        list.innerHTML = "";
+
+        for (const file of files) {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const link = document.createElement("a");
+          const href = "./" + encodeURIComponent(file.name);
+          link.href = href;
+          link.textContent = file.name;
+          card.appendChild(link);
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = `Размер: ${(file.size / 1024).toFixed(1)} КБ (${file.size} байт)`;
+          card.appendChild(meta);
+
+          if (file.name.toLowerCase().endsWith(".html")) {
+            const titleEl = document.createElement("div");
+            titleEl.className = "title";
+            titleEl.textContent = "Читаем заголовок страницы...";
+            card.appendChild(titleEl);
+
+            fetch(href, { cache: "no-store" })
+              .then((r) => r.text())
+              .then((text) => {
+                const match = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+                titleEl.textContent = match
+                  ? "Заголовок: " + match[1].trim()
+                  : "Тег <title> не найден";
+              })
+              .catch(() => {
+                titleEl.textContent = "Не удалось прочитать <title>";
+              });
+          }
+
+          list.appendChild(card);
+        }
+      } catch (err) {
+        status.textContent = "Ошибка загрузки списка: " + err.message;
+      }
+    })();
+  </script>
+</body>
+</html>
