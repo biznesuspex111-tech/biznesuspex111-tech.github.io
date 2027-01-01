@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISO 8217:2024 — Все 25 марок и все параметры</title>
+<style>
+:root{--bg:#07111e;--panel:#0d1c2e;--line:#1e3754;--text:#e6f0fa;--muted:#8ea8c5;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+.wrap{max-width:1260px;margin:0 auto;display:grid;gap:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+select,button{background:#10253d;color:var(--text);border:1px solid #2b4c70;border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer}
+button.active{background:#164e78;border-color:var(--acc)}
+button.reset{background:#143627;border-color:var(--ok)}
+button.eca-blink{background:#4d2608;border-color:var(--warn);color:#fde68a;font-weight:700;animation:bl .9s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.55}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.card{background:#091524;border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+.card.bad{border-color:var(--bad);background:#2b1014}
+.card input[type=range]{width:100%;accent-color:var(--acc)}
+.unit-warn .body-stroke{stroke:var(--bad)!important;stroke-width:3!important}
+.unit-eca .body-stroke{stroke:var(--warn)!important;stroke-width:3!important}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+tr.row-bad td{background:rgba(127,29,29,.28);color:#fecaca}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<script>
+const app = document.getElementById("app");
+app.innerHTML = [
+  '<div class="panel row">',
+  '  <div><b>ISO 8217:2024 — Все 25 марок и все параметры</b><br>',
+  '  <span style="color:var(--muted)">12 механизмов в разрезе, расходный танк, зона ECA (SOx ≤ 0,10 %), стенд режимов танкера</span></div>',
+  '  <div class="row">',
+  '    <label for="gradeSel" style="color:var(--muted)">Марка:</label>',
+  '    <select id="gradeSel"></select>',
+  '    <button id="ecaBtn" type="button">Подход к зоне ECA (0,10 % S)</button>',
+  '    <button id="refillBtn" type="button">Долить Узел 3 (из Узла 1)</button>',
+  '    <button id="resetBtn" class="reset" type="button">Нормальное положение (сброс)</button>',
+  '  </div>',
+  '</div>',
+  '<div class="panel">',
+  '  <div class="row" style="justify-content:flex-start;margin-bottom:8px">',
+  '    <span style="color:var(--muted)">Режим танкера:</span>',
+  '    <button type="button" class="mode-btn" data-mode="stop">Стоянка (0 уз)</button>',
+  '    <button type="button" class="mode-btn" data-mode="turn">Маневрирование / поворот</button>',
+  '    <button type="button" class="mode-btn" data-mode="ballast">Переход в балласте</button>',
+  '    <button type="button" class="mode-btn active" data-mode="laden">Полный ход в грузу</button>',
+  '  </div>',
+  '  <div class="grid">',
+  '    <div class="card"><div class="row"><span>Скорость хода</span><b id="speedVal">14.0 уз</b></div>',
+  '    <input id="speedSl" type="range" min="0" max="18" step="0.5" value="14"></div>',
+  '    <div class="card"><div class="row"><span>Угол перекладки руля</span><b id="rudderVal">0°</b></div>',
+  '    <input id="rudderSl" type="range" min="-35" max="35" step="1" value="0"></div>',
+  '    <div class="card">Расход топлива<br><b id="consVal" style="color:var(--acc);font-size:15px">0.0 т/сут</b></div>',
+  '    <div class="card">Подача на выходе Узла 3<br><b id="flowVal" style="color:var(--acc);font-size:15px">0 л/ч</b></div>',
+  '    <div class="card" id="tankKpi">Остаток в расходном танке (Узел 3)<br><b id="tankVal" style="color:var(--acc);font-size:15px">76.0 %</b></div>',
+  '  </div>',
+  '</div>',
+  '<div id="svgHost" class="panel" style="overflow-x:auto;background:#060f1b"></div>',
+  '<div class="panel"><b id="impactHead">Параметры топлива и влияние на механизмы / поршневую группу</b>',
+  '  <div id="slidersBox" class="grid" style="margin-top:8px"></div>',
+  '  <div id="devBox" style="margin-top:8px;display:grid;gap:6px"></div>',
+  '</div>',
+  '<div class="panel"><b id="specTitle">Спецификация ISO 8217:2024</b>',
+  '  <div id="specHost" style="overflow-x:auto"></div>',
+  '</div>'
+].join("\n");
+const svgParts = [
+  '<svg viewBox="0 0 1220 410" style="width:100%;min-width:1040px;display:block" xmlns="http://www.w3.org/2000/svg">',
+  '<defs>',
+  '  <marker id="aB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#38bdf8"/></marker>',
+  '  <marker id="aH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#fb923c"/></marker>',
+  '  <marker id="aD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#94a3b8"/></marker>',
+  '  <marker id="aG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#a78bfa"/></marker>',
+  '</defs>',
+  '<text x="155" y="24" fill="#7dd3fc" font-size="12" font-weight="700" text-anchor="middle">1. ХРАНЕНИЕ И ОЧИСТКА ТОПЛИВА</text>',
+  '<text x="580" y="24" fill="#7dd3fc" font-size="12" font-weight="700" text-anchor="middle">2. БУСТЕРНЫЙ МОДУЛЬ</text>',
+  '<text x="1035" y="24" fill="#7dd3fc" font-size="12" font-weight="700" text-anchor="middle">3. ДВИГАТЕЛЬ И ВЫХЛОП</text>',
+  '<line x1="318" y1="12" x2="318" y2="390" stroke="#18304a" stroke-dasharray="4 6"/>',
+  '<line x1="842" y1="12" x2="842" y2="390" stroke="#18304a" stroke-dasharray="4 6"/>',
+  '<g fill="none" stroke="#38bdf8" stroke-width="3.4">',
+  '  <path d="M96 155L130 155" marker-end="url(#aB)"/>',
+  '  <path d="M208 155L236 155" marker-end="url(#aB)"/>',
+  '  <path d="M296 155L348 155" marker-end="url(#aB)"/>',
+  '  <path d="M402 155L436 155" marker-end="url(#aB)"/>',
+  '  <path d="M498 155L532 155" marker-end="url(#aB)"/>',
+  '  <path d="M522 155L522 104L598 104L598 155" marker-mid="url(#aB)"/>',
+  '  <path d="M590 155L622 155" marker-end="url(#aB)"/>',
+  '  <path d="M678 155L706 155" marker-end="url(#aB)"/>',
+  '  <path d="M762 155L784 155" marker-end="url(#aB)"/>',
+  '  <path d="M832 155L872 155" marker-end="url(#aB)"/>',
+  '  <path d="M926 142L976 112" marker-end="url(#aB)"/>',
+  '</g>',
+  '<text x="560" y="96" fill="#8ea8c5" font-size="9.5" text-anchor="middle">байпас</text>',
+  '<path d="M1068 122L1118 122" fill="none" stroke="#a78bfa" stroke-width="3.2" marker-end="url(#aG)"/>',
+  '<path d="M900 205L900 326L650 326L650 212" fill="none" stroke="#fb923c" stroke-width="2.8" stroke-dasharray="8 5" marker-end="url(#aH)"/>',
+  '<text x="775" y="344" fill="#fdba74" font-size="10.5" text-anchor="middle">Горячий возврат от ТНВД (Узел 10) → Узел 7</text>',
+  '<path d="M169 208L169 278" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#aD)"/>',
+  '<text x="169" y="294" fill="#8ea8c5" font-size="9.5" text-anchor="middle">Вода и шлам</text>'
+];
+svgParts.push(
+  '<g id="u1" transform="translate(30,98)">',
+  '  <path class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" d="M6 12Q33 0 60 12L60 96Q33 108 6 96Z"/>',
+  '  <rect x="9" y="42" width="48" height="50" fill="#0369a1" opacity=".72"/>',
+  '  <path d="M14 78Q24 70 33 78T52 78" fill="none" stroke="#fb923c" stroke-width="2"/>',
+  '  <text x="33" y="122" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">1. Танк запаса</text>',
+  '  <text x="33" y="135" fill="#8ea8c5" font-size="9.5" text-anchor="middle">и насос</text></g>',
+  '<g id="u2" transform="translate(132,98)">',
+  '  <polygon class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" points="16,28 58,28 70,58 58,92 16,92 4,58"/>',
+  '  <g id="rotorSep" transform="translate(37,58)">',
+  '    <line x1="-18" y1="-12" x2="18" y2="-12" stroke="#7dd3fc" stroke-width="2"/>',
+  '    <line x1="-22" y1="0" x2="22" y2="0" stroke="#38bdf8" stroke-width="2"/>',
+  '    <line x1="-18" y1="12" x2="18" y2="12" stroke="#7dd3fc" stroke-width="2"/>',
+  '  </g>',
+  '  <text x="37" y="122" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">2. Отстойник</text>',
+  '  <text x="37" y="135" fill="#8ea8c5" font-size="9.5" text-anchor="middle">и ALCAP</text></g>',
+  '<g id="u3" transform="translate(238,98)">',
+  '  <path class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" d="M4 12Q29 2 54 12L54 96L4 96Z"/>',
+  '  <rect id="u3Fuel" x="7" y="48" width="44" height="46" fill="#0284c7"/>',
+  '  <circle id="u3Lamp" cx="46" cy="20" r="5" fill="#22c55e"/>',
+  '  <text id="u3Pct" x="29" y="64" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">76%</text>',
+  '  <text x="29" y="122" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">3. Расходный</text>',
+  '  <text x="29" y="135" fill="#8ea8c5" font-size="9.5" text-anchor="middle">танк</text></g>',
+  '<g id="u4" transform="translate(350,124)">',
+  '  <polygon class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" points="0,12 50,12 25,46"/>',
+  '  <line id="valveGate" x1="25" y1="30" x2="25" y2="6" stroke="#fde047" stroke-width="3"/>',
+  '  <text x="25" y="74" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">4. 3-ход. клапан</text>',
+  '  <text id="u4Mode" x="25" y="87" fill="#8ea8c5" font-size="9.5" text-anchor="middle">Основной сорт</text></g>',
+  '<g id="u5" transform="translate(438,124)">',
+  '  <circle class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" cx="30" cy="31" r="24"/>',
+  '  <g id="pumpGear" transform="translate(30,31)">',
+  '    <line x1="-14" y1="0" x2="14" y2="0" stroke="#7dd3fc" stroke-width="3"/>',
+  '    <line x1="0" y1="-14" x2="0" y2="14" stroke="#7dd3fc" stroke-width="3"/>',
+  '    <circle cx="0" cy="0" r="6" fill="#38bdf8"/>',
+  '  </g>',
+  '  <text x="30" y="74" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">5. Питательные</text>',
+  '  <text x="30" y="87" fill="#8ea8c5" font-size="9.5" text-anchor="middle">насосы</text></g>',
+  '<g id="u6" transform="translate(534,124)">',
+  '  <polygon class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" points="8,6 48,6 42,56 14,56"/>',
+  '  <line x1="16" y1="22" x2="40" y2="22" stroke="#7dd3fc" stroke-dasharray="3 2"/>',
+  '  <line x1="17" y1="36" x2="39" y2="36" stroke="#7dd3fc" stroke-dasharray="3 2"/>',
+  '  <text x="28" y="74" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">6. Автофильтр</text>',
+  '  <text x="28" y="87" fill="#8ea8c5" font-size="9.5" text-anchor="middle">и байпас</text></g>',
+  '<g id="u7" transform="translate(624,104)">',
+  '  <path class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" d="M8 24Q26 8 44 24L44 96L8 96Z"/>',
+  '  <circle cx="26" cy="8" r="5" fill="#7dd3fc"/>',
+  '  <text x="26" y="116" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">7. Смесит. танк</text>',
+  '  <text x="26" y="129" fill="#8ea8c5" font-size="9.5" text-anchor="middle">воздухоотводчик</text></g>',
+  '<g id="u8" transform="translate(708,124)">',
+  '  <circle class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" cx="26" cy="31" r="22"/>',
+  '  <line x1="26" y1="31" x2="38" y2="18" stroke="#fbbf24" stroke-width="2.5"/>',
+  '  <text x="26" y="74" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">8. Циркуляция</text>',
+  '  <text x="26" y="87" fill="#8ea8c5" font-size="9.5" text-anchor="middle">и вискозиметр</text></g>',
+  '<g id="u9" transform="translate(786,124)">',
+  '  <polygon class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" points="6,10 40,10 36,52 10,52"/>',
+  '  <line x1="23" y1="14" x2="23" y2="48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2"/>',
+  '  <text x="23" y="74" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">9. Контр.</text>',
+  '  <text x="23" y="87" fill="#8ea8c5" font-size="9.5" text-anchor="middle">фильтр</text></g>',
+  '<g id="u10" transform="translate(874,116)">',
+  '  <path class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" d="M10 10L42 10L46 84L6 84Z"/>',
+  '  <rect id="plunger" x="20" y="34" width="12" height="28" fill="#38bdf8"/>',
+  '  <text x="26" y="102" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">10. ТНВД</text>',
+  '  <text x="26" y="115" fill="#8ea8c5" font-size="9.5" text-anchor="middle">и форсунки</text></g>',
+  '<g id="u11" transform="translate(970,84)">',
+  '  <path class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" d="M14 24L92 24L92 174L14 174Z"/>',
+  '  <polygon id="spray" points="53,28 32,68 74,68" fill="#fb923c" opacity="0"/>',
+  '  <g id="pistonGroup">',
+  '    <path d="M20 50L86 50L86 84L20 84Z" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/>',
+  '    <line x1="20" y1="57" x2="86" y2="57" stroke="#f8fafc" stroke-width="1.5"/>',
+  '    <line x1="20" y1="64" x2="86" y2="64" stroke="#f8fafc" stroke-width="1.5"/>',
+  '  </g>',
+  '  <circle cx="53" cy="204" r="24" fill="none" stroke="#475569" stroke-width="2"/>',
+  '  <line id="conRod" x1="53" y1="76" x2="53" y2="204" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>',
+  '  <circle id="crankPin" cx="53" cy="204" r="5" fill="#38bdf8"/>',
+  '  <text x="53" y="246" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">11. Цилиндр и поршень</text>',
+  '  <text id="rpmPhase" x="53" y="261" fill="#8ea8c5" font-size="9.5" text-anchor="middle">95 об/мин • Рабочий ход</text></g>',
+  '<g id="u12" transform="translate(1120,86)">',
+  '  <path class="body-stroke" fill="#0e2238" stroke="#4d7ca8" stroke-width="2" d="M16 14L56 14L64 114L8 114Z"/>',
+  '  <line x1="16" y1="42" x2="56" y2="42" stroke="#38bdf8" stroke-dasharray="4 3"/>',
+  '  <line x1="14" y1="68" x2="58" y2="68" stroke="#38bdf8" stroke-dasharray="4 3"/>',
+  '  <text x="36" y="134" fill="#dcebfa" font-size="11" font-weight="600" text-anchor="middle">12. Выхлоп</text>',
+  '  <text x="36" y="147" fill="#8ea8c5" font-size="9.5" text-anchor="middle">и EGCS</text></g>',
+  '</svg>'
+);
+document.getElementById("svgHost").innerHTML = svgParts.join("\n");
+const GRADES = {
+  "DMX": {
+    t: "Таблица 1 (дистиллят, 40 °C)",
+    b: { visc: 2.8, dens: 840, cetane: 47, s: 0.05, flash: 52, h2s: 0.4, acid: 0.15, tse: 0.02, ox: 12, fame: 0, lhv: 42.9, mcr: 0.10, cloud: -18, cfpp: -20, pour: -21, water: 0.02, ash: 0.005, wsd: 440, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 1.4, vMax: 5.5, dMax: 890, cMin: 45, sMax: 0.10, fMin: 43, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 0.5, mcrMax: 0.30, clMax: -16, cfppMax: -12, pMax: -12, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  },
+  "DMA": {
+    t: "Таблица 1 (дистиллят, 40 °C)",
+    b: { visc: 3.4, dens: 855, cetane: 44, s: 0.08, flash: 64, h2s: 0.5, acid: 0.20, tse: 0.02, ox: 14, fame: 0.1, lhv: 42.7, mcr: 0.12, cloud: -6, cfpp: -8, pour: -9, water: 0.04, ash: 0.005, wsd: 460, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 2.0, vMax: 6.0, dMax: 890, cMin: 40, sMax: 0.10, fMin: 60, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 0.5, mcrMax: 0.30, clMax: 0, cfppMax: -3, pMax: -6, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  },
+  "DFA": {
+    t: "Таблица 1 (био-дистиллят FAME, 40 °C)",
+    b: { visc: 3.6, dens: 862, cetane: 45, s: 0.05, flash: 66, h2s: 0.5, acid: 0.25, tse: 0.03, ox: 16, fame: 7.0, lhv: 42.2, mcr: 0.14, cloud: -5, cfpp: -7, pour: -9, water: 0.05, ash: 0.006, wsd: 430, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 2.0, vMax: 6.0, dMax: 890, cMin: 40, sMax: 0.10, fMin: 60, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 100, mcrMax: 0.30, clMax: 0, cfppMax: -3, pMax: -6, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  },
+  "DMZ": {
+    t: "Таблица 1 (дистиллят, 40 °C)",
+    b: { visc: 4.1, dens: 865, cetane: 43, s: 0.08, flash: 65, h2s: 0.5, acid: 0.20, tse: 0.02, ox: 14, fame: 0.1, lhv: 42.6, mcr: 0.12, cloud: -6, cfpp: -8, pour: -9, water: 0.04, ash: 0.005, wsd: 460, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 3.0, vMax: 6.0, dMax: 890, cMin: 40, sMax: 0.10, fMin: 60, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 0.5, mcrMax: 0.30, clMax: 0, cfppMax: -3, pMax: -6, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  },
+  "DFZ": {
+    t: "Таблица 1 (био-дистиллят FAME, 40 °C)",
+    b: { visc: 4.2, dens: 870, cetane: 44, s: 0.05, flash: 67, h2s: 0.5, acid: 0.25, tse: 0.03, ox: 16, fame: 7.0, lhv: 42.1, mcr: 0.14, cloud: -5, cfpp: -7, pour: -9, water: 0.05, ash: 0.006, wsd: 430, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 3.0, vMax: 6.0, dMax: 890, cMin: 40, sMax: 0.10, fMin: 60, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 100, mcrMax: 0.30, clMax: 0, cfppMax: -3, pMax: -6, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  },
+  "DMB": {
+    t: "Таблица 1 (дистиллят, 40 °C)",
+    b: { visc: 5.5, dens: 880, cetane: 39, s: 0.10, flash: 64, h2s: 0.7, acid: 0.25, tse: 0.04, ox: 16, fame: 0.2, lhv: 42.3, mcr: 0.15, cloud: -2, cfpp: -3, pour: -3, water: 0.08, ash: 0.007, wsd: 470, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 2.0, vMax: 11.0, dMax: 900, cMin: 35, sMax: 0.50, fMin: 60, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 0.5, mcrMax: 0.30, clMax: 4, cfppMax: 2, pMax: 0, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  },
+  "DFB": {
+    t: "Таблица 1 (био-дистиллят FAME, 40 °C)",
+    b: { visc: 5.8, dens: 885, cetane: 40, s: 0.08, flash: 66, h2s: 0.7, acid: 0.28, tse: 0.05, ox: 18, fame: 7.0, lhv: 41.9, mcr: 0.17, cloud: -1, cfpp: -2, pour: -3, water: 0.09, ash: 0.007, wsd: 440, ccai: 0, v: 0, na: 0, alsi: 0, ulo: 0 },
+    l: { vMin: 2.0, vMax: 11.0, dMax: 900, cMin: 35, sMax: 0.50, fMin: 60, hMax: 2, acMax: 0.5, tseMax: 0.10, oxMax: 25, fameMax: 100, mcrMax: 0.30, clMax: 4, cfppMax: 2, pMax: 0, wMax: 0.30, ashMax: 0.010, wsdMax: 520, ccaiMax: 0, vMetalMax: 0, naMax: 0, alsiMax: 0, uloMax: 0 }
+  }
+};
+Object.assign(GRADES, {
+  "RMA 20-0.5": {
+    t: "Таблица 2 (остаточное S ≤ 0,50 %, 50 °C)",
+    b: { visc: 14, dens: 930, cetane: 0, s: 0.42, flash: 68, h2s: 0.8, acid: 0.9, tse: 0.04, ox: 0, fame: 0.1, lhv: 41.2, mcr: 6, cloud: 0, cfpp: 0, pour: 3, water: 0.12, ash: 0.035, wsd: 0, ccai: 830, v: 65, na: 22, alsi: 18, ulo: 10 },
+    l: { vMin: 2.0, vMax: 20, dMax: 955, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 10, clMax: 0, cfppMax: 0, pMax: 6, wMax: 0.30, ashMax: 0.070, wsdMax: 0, ccaiMax: 860, vMetalMax: 150, naMax: 50, alsiMax: 40, uloMax: 30 }
+  },
+  "RMA 20-0.1": {
+    t: "Таблица 2 (остаточное ECA S ≤ 0,10 %, 50 °C)",
+    b: { visc: 12, dens: 922, cetane: 0, s: 0.08, flash: 68, h2s: 0.6, acid: 0.8, tse: 0.03, ox: 0, fame: 0.1, lhv: 41.5, mcr: 5, cloud: 0, cfpp: 0, pour: 3, water: 0.10, ash: 0.030, wsd: 0, ccai: 825, v: 40, na: 18, alsi: 15, ulo: 8 },
+    l: { vMin: 2.0, vMax: 20, dMax: 955, cMin: 0, sMax: 0.10, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 10, clMax: 0, cfppMax: 0, pMax: 6, wMax: 0.30, ashMax: 0.070, wsdMax: 0, ccaiMax: 860, vMetalMax: 150, naMax: 50, alsiMax: 40, uloMax: 30 }
+  },
+  "RME 180-0.5": {
+    t: "Таблица 2 (остаточное S ≤ 0,50 %, 50 °C)",
+    b: { visc: 135, dens: 958, cetane: 0, s: 0.44, flash: 70, h2s: 0.9, acid: 1.1, tse: 0.05, ox: 0, fame: 0.1, lhv: 40.8, mcr: 9, cloud: 0, cfpp: 0, pour: 12, water: 0.15, ash: 0.045, wsd: 0, ccai: 840, v: 120, na: 35, alsi: 26, ulo: 12 },
+    l: { vMin: 20, vMax: 180, dMax: 991, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 15, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RME 180-0.1": {
+    t: "Таблица 2 (остаточное ECA S ≤ 0,10 %, 50 °C)",
+    b: { visc: 120, dens: 950, cetane: 0, s: 0.08, flash: 70, h2s: 0.7, acid: 1.0, tse: 0.04, ox: 0, fame: 0.1, lhv: 41.0, mcr: 8, cloud: 0, cfpp: 0, pour: 12, water: 0.14, ash: 0.040, wsd: 0, ccai: 835, v: 85, na: 28, alsi: 22, ulo: 10 },
+    l: { vMin: 20, vMax: 180, dMax: 991, cMin: 0, sMax: 0.10, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 15, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMG 380-0.5": {
+    t: "Таблица 2 (остаточное S ≤ 0,50 %, 50 °C)",
+    b: { visc: 260, dens: 965, cetane: 0, s: 0.42, flash: 72, h2s: 1.0, acid: 1.2, tse: 0.05, ox: 0, fame: 0.1, lhv: 40.6, mcr: 11, cloud: 0, cfpp: 0, pour: 12, water: 0.15, ash: 0.050, wsd: 0, ccai: 842, v: 140, na: 40, alsi: 28, ulo: 14 },
+    l: { vMin: 120, vMax: 380, dMax: 991, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 18, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMG 380-0.1": {
+    t: "Таблица 2 (остаточное ECA S ≤ 0,10 %, 50 °C)",
+    b: { visc: 245, dens: 958, cetane: 0, s: 0.08, flash: 72, h2s: 0.8, acid: 1.1, tse: 0.04, ox: 0, fame: 0.1, lhv: 40.9, mcr: 10, cloud: 0, cfpp: 0, pour: 12, water: 0.14, ash: 0.045, wsd: 0, ccai: 838, v: 95, na: 30, alsi: 24, ulo: 12 },
+    l: { vMin: 120, vMax: 380, dMax: 991, cMin: 0, sMax: 0.10, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 18, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMK 500-0.5": {
+    t: "Таблица 2 (остаточное S ≤ 0,50 %, 50 °C)",
+    b: { visc: 390, dens: 996, cetane: 0, s: 0.44, flash: 74, h2s: 1.1, acid: 1.3, tse: 0.06, ox: 0, fame: 0.1, lhv: 40.3, mcr: 14, cloud: 0, cfpp: 0, pour: 15, water: 0.20, ash: 0.075, wsd: 0, ccai: 855, v: 210, na: 48, alsi: 34, ulo: 15 },
+    l: { vMin: 150, vMax: 500, dMax: 1010, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 20, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.150, wsdMax: 0, ccaiMax: 870, vMetalMax: 450, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMK 500-0.1": {
+    t: "Таблица 2 (остаточное ECA S ≤ 0,10 %, 50 °C)",
+    b: { visc: 365, dens: 992, cetane: 0, s: 0.08, flash: 74, h2s: 0.9, acid: 1.2, tse: 0.05, ox: 0, fame: 0.1, lhv: 40.5, mcr: 13, cloud: 0, cfpp: 0, pour: 15, water: 0.18, ash: 0.070, wsd: 0, ccai: 850, v: 160, na: 38, alsi: 30, ulo: 12 },
+    l: { vMin: 150, vMax: 500, dMax: 1010, cMin: 0, sMax: 0.10, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 20, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.150, wsdMax: 0, ccaiMax: 870, vMetalMax: 450, naMax: 100, alsiMax: 60, uloMax: 30 }
+  }
+});
+Object.assign(GRADES, {
+  "RF 20": {
+    t: "Таблица 3 (био-остаточное FAME, 50 °C)",
+    b: { visc: 14, dens: 932, cetane: 0, s: 0.35, flash: 70, h2s: 0.7, acid: 1.0, tse: 0.04, ox: 0, fame: 15, lhv: 40.2, mcr: 6, cloud: 0, cfpp: 0, pour: 3, water: 0.14, ash: 0.035, wsd: 0, ccai: 830, v: 60, na: 22, alsi: 18, ulo: 10 },
+    l: { vMin: 2.0, vMax: 20, dMax: 955, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 100, mcrMax: 10, clMax: 0, cfppMax: 0, pMax: 6, wMax: 0.30, ashMax: 0.070, wsdMax: 0, ccaiMax: 860, vMetalMax: 150, naMax: 50, alsiMax: 40, uloMax: 30 }
+  },
+  "RF 80": {
+    t: "Таблица 3 (био-остаточное FAME, 50 °C)",
+    b: { visc: 58, dens: 948, cetane: 0, s: 0.36, flash: 72, h2s: 0.8, acid: 1.1, tse: 0.04, ox: 0, fame: 18, lhv: 39.9, mcr: 8, cloud: 0, cfpp: 0, pour: 9, water: 0.16, ash: 0.045, wsd: 0, ccai: 838, v: 95, na: 30, alsi: 22, ulo: 11 },
+    l: { vMin: 20, vMax: 80, dMax: 991, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 100, mcrMax: 15, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RF 180": {
+    t: "Таблица 3 (био-остаточное FAME, 50 °C)",
+    b: { visc: 132, dens: 956, cetane: 0, s: 0.37, flash: 73, h2s: 0.8, acid: 1.1, tse: 0.05, ox: 0, fame: 20, lhv: 39.7, mcr: 9, cloud: 0, cfpp: 0, pour: 12, water: 0.17, ash: 0.048, wsd: 0, ccai: 840, v: 115, na: 34, alsi: 24, ulo: 12 },
+    l: { vMin: 80, vMax: 180, dMax: 991, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 100, mcrMax: 15, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RF 380": {
+    t: "Таблица 3 (био-остаточное FAME, 50 °C)",
+    b: { visc: 240, dens: 960, cetane: 0, s: 0.38, flash: 75, h2s: 0.9, acid: 1.2, tse: 0.05, ox: 0, fame: 20, lhv: 39.6, mcr: 10, cloud: 0, cfpp: 0, pour: 12, water: 0.18, ash: 0.050, wsd: 0, ccai: 842, v: 130, na: 36, alsi: 25, ulo: 12 },
+    l: { vMin: 120, vMax: 380, dMax: 991, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 100, mcrMax: 18, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RF 500": {
+    t: "Таблица 3 (био-остаточное FAME, 50 °C)",
+    b: { visc: 430, dens: 994, cetane: 0, s: 0.40, flash: 76, h2s: 1.0, acid: 1.3, tse: 0.06, ox: 0, fame: 20, lhv: 39.4, mcr: 14, cloud: 0, cfpp: 0, pour: 15, water: 0.20, ash: 0.075, wsd: 0, ccai: 854, v: 195, na: 45, alsi: 32, ulo: 14 },
+    l: { vMin: 380, vMax: 500, dMax: 1010, cMin: 0, sMax: 0.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 100, mcrMax: 20, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.150, wsdMax: 0, ccaiMax: 870, vMetalMax: 450, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RME 180H": {
+    t: "Таблица 4 (остаточное S > 0,50 %, 50 °C)",
+    b: { visc: 140, dens: 968, cetane: 0, s: 2.10, flash: 69, h2s: 1.0, acid: 1.2, tse: 0.05, ox: 0, fame: 0.1, lhv: 40.4, mcr: 10, cloud: 0, cfpp: 0, pour: 9, water: 0.18, ash: 0.045, wsd: 0, ccai: 842, v: 95, na: 28, alsi: 26, ulo: 12 },
+    l: { vMin: 20, vMax: 180, dMax: 991, cMin: 0, sMax: 3.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 15, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.070, wsdMax: 0, ccaiMax: 860, vMetalMax: 150, naMax: 50, alsiMax: 50, uloMax: 30 }
+  },
+  "RMG 180H": {
+    t: "Таблица 4 (остаточное S > 0,50 %, 50 °C)",
+    b: { visc: 145, dens: 972, cetane: 0, s: 2.25, flash: 70, h2s: 1.0, acid: 1.2, tse: 0.05, ox: 0, fame: 0.1, lhv: 40.3, mcr: 12, cloud: 0, cfpp: 0, pour: 9, water: 0.19, ash: 0.055, wsd: 0, ccai: 846, v: 160, na: 42, alsi: 30, ulo: 13 },
+    l: { vMin: 20, vMax: 180, dMax: 991, cMin: 0, sMax: 3.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 18, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMG 380H": {
+    t: "Таблица 4 (остаточное S > 0,50 %, 50 °C)",
+    b: { visc: 290, dens: 978, cetane: 0, s: 2.40, flash: 70, h2s: 1.1, acid: 1.3, tse: 0.06, ox: 0, fame: 0.1, lhv: 40.1, mcr: 13, cloud: 0, cfpp: 0, pour: 9, water: 0.20, ash: 0.060, wsd: 0, ccai: 848, v: 185, na: 46, alsi: 32, ulo: 14 },
+    l: { vMin: 120, vMax: 380, dMax: 991, cMin: 0, sMax: 3.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 18, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.100, wsdMax: 0, ccaiMax: 870, vMetalMax: 350, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMK 500H": {
+    t: "Таблица 4 (остаточное S > 0,50 %, 50 °C)",
+    b: { visc: 420, dens: 998, cetane: 0, s: 2.65, flash: 72, h2s: 1.2, acid: 1.4, tse: 0.06, ox: 0, fame: 0.1, lhv: 39.8, mcr: 15, cloud: 0, cfpp: 0, pour: 15, water: 0.22, ash: 0.085, wsd: 0, ccai: 856, v: 240, na: 52, alsi: 36, ulo: 15 },
+    l: { vMin: 150, vMax: 500, dMax: 1010, cMin: 0, sMax: 3.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 20, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.150, wsdMax: 0, ccaiMax: 870, vMetalMax: 450, naMax: 100, alsiMax: 60, uloMax: 30 }
+  },
+  "RMK 700H": {
+    t: "Таблица 4 (остаточное S > 0,50 %, 50 °C)",
+    b: { visc: 580, dens: 1002, cetane: 0, s: 2.80, flash: 73, h2s: 1.2, acid: 1.5, tse: 0.07, ox: 0, fame: 0.1, lhv: 39.6, mcr: 16, cloud: 0, cfpp: 0, pour: 15, water: 0.24, ash: 0.095, wsd: 0, ccai: 860, v: 265, na: 55, alsi: 38, ulo: 16 },
+    l: { vMin: 150, vMax: 700, dMax: 1010, cMin: 0, sMax: 3.50, fMin: 60, hMax: 2, acMax: 2.5, tseMax: 0.10, oxMax: 0, fameMax: 0.5, mcrMax: 20, clMax: 0, cfppMax: 0, pMax: 30, wMax: 0.50, ashMax: 0.150, wsdMax: 0, ccaiMax: 870, vMetalMax: 450, naMax: 100, alsiMax: 60, uloMax: 30 }
+  }
+});
+const PARAMS = [
+  { k: "visc", n: "Кинематическая вязкость", u: "мм²/с", min: 1.0, max: 750, st: 0.5, node: "u8", nm: "Узел 8 (Циркуляция и вискозиметр)", fx: "Ниже 2,0 мм²/с перед ТНВД падает плёнка смазки; выше нормы ухудшается распыл форсунки" },
+  { k: "dens", n: "Плотность при 15 °C", u: "кг/м³", min: 820, max: 1020, st: 1, node: "u2", nm: "Узел 2 (Отстойник и ALCAP)", fx: "Выше 991 кг/м³ обычный пурификатор теряет водяной затвор — нужен ALCAP (до 1010 кг/м³)" },
+  { k: "cetane", n: "Цетановый индекс / число", u: "ед.", min: 28, max: 60, st: 1, node: "u11", nm: "Узел 11 (Цилиндр и поршень)", fx: "Низкий цетан затягивает задержку воспламенения — жёсткая работа и ударная нагрузка на поршень" },
+  { k: "s", n: "Сера (S)", u: "% масс.", min: 0.01, max: 3.80, st: 0.01, node: "u12", nm: "Узел 12 (Выхлоп и EGCS)", fx: "В зоне ECA лимит 0,10 % (перевод Узла 4); выше — коррозия втулки цилиндра и работа скруббера EGCS" },
+  { k: "flash", n: "Температура вспышки", u: "°C", min: 38, max: 95, st: 1, node: "u7", nm: "Узел 7 (Смесительный танк)", fx: "Ниже минимума растёт риск взрывоопасных паров в танках и смесительной колонне" },
+  { k: "h2s", n: "Сероводород (H₂S)", u: "мг/кг", min: 0, max: 6, st: 0.1, node: "u1", nm: "Узел 1 (Танк запаса и насос)", fx: "Выделение токсичного газа H₂S в паровое пространство танка и через воздухоотводчик" },
+  { k: "acid", n: "Кислотное число", u: "мг KOH/г", min: 0.05, max: 3.5, st: 0.05, node: "u10", nm: "Узел 10 (ТНВД и форсунки)", fx: "Повышенная кислотность ускоряет коррозионный износ плунжеров ТНВД и форсунок" },
+  { k: "tse", n: "Общий осадок (TSP / TSA / TSE)", u: "% масс.", min: 0, max: 0.30, st: 0.01, node: "u6", nm: "Узел 6 (Автофильтр и байпас)", fx: "Асфальтеновый шлам забивает сетку автофильтра, контрольный фильтр и перегружает сепаратор" },
+  { k: "ox", n: "Окислительная стабильность", u: "г/м³", min: 0, max: 45, st: 1, node: "u9", nm: "Узел 9 (Контрольный фильтр)", fx: "Продукты окисления забивают тонкий фильтр и образуют лаковые отложения на форсунках" },
+  { k: "fame", n: "Содержание FAME", u: "% об.", min: 0, max: 100, st: 0.5, node: "u3", nm: "Узел 3 (Расходный танк)", fx: "Повышенная гигроскопичность, риск микробного роста на границе с водой и отложений на фильтрах" },
+  { k: "lhv", n: "Низшая теплота сгорания", u: "МДж/кг", min: 36.5, max: 43.5, st: 0.1, node: "u3", nm: "Узел 3 (Расходный танк)", fx: "При снижении теплоты сгорания для той же мощности растёт подача и расход из Узла 3" },
+  { k: "mcr", n: "Углеродистый остаток (MCR)", u: "% масс.", min: 0.05, max: 24, st: 0.05, node: "u11", nm: "Узел 11 (Цилиндр и поршень)", fx: "Рост нагара на днище поршня, поршневых кольцах и соплах форсунки" },
+  { k: "cloud", n: "Температура помутнения (Cloud)", u: "°C", min: -24, max: 12, st: 1, node: "u6", nm: "Узел 6 (Автофильтр и байпас)", fx: "Начинают выпадать кристаллы парафина, мутнеет поток и растёт нагрузка на фильтры" },
+  { k: "cfpp", n: "Предельная фильтруемость (CFPP)", u: "°C", min: -26, max: 10, st: 1, node: "u6", nm: "Узел 6 (Автофильтр и байпас)", fx: "Парафиновая сетка закупоривает фильтры на холоде и срывает подачу топлива к ТНВД" },
+  { k: "pour", n: "Температура застывания (Pour)", u: "°C", min: -26, max: 38, st: 1, node: "u1", nm: "Узел 1 (Танк запаса и насос)", fx: "Потеря текучести в танке запаса — нужен постоянный подогрев змеевиками" },
+  { k: "water", n: "Вода", u: "% об.", min: 0, max: 1.2, st: 0.01, node: "u2", nm: "Узел 2 (Отстойник и ALCAP)", fx: "Паровые пробки, срыв подачи насосов, коррозия линий и неустойчивое сгорание в цилиндре" },
+  { k: "ash", n: "Зольность (Ash)", u: "% масс.", min: 0, max: 0.22, st: 0.005, node: "u11", nm: "Узел 11 (Цилиндр и поршень)", fx: "Несгораемые минеральные отложения в камере сгорания и на выпускных клапанах" },
+  { k: "wsd", n: "Смазывающая способность (WSD)", u: "мкм", min: 300, max: 650, st: 5, node: "u5", nm: "Узел 5 (Питательные насосы)", fx: "Пятно износа выше 520 мкм вызывает сухое трение и износ насосов, ТНВД и форсунок" },
+  { k: "ccai", n: "Индекс ароматичности (CCAI)", u: "ед.", min: 790, max: 910, st: 1, node: "u11", nm: "Узел 11 (Цилиндр и поршень)", fx: "Высокий CCAI увеличивает задержку воспламенения тяжёлого топлива и жёсткость цикла" },
+  { k: "v", n: "Ванадий (V)", u: "мг/кг", min: 0, max: 550, st: 5, node: "u12", nm: "Узел 12 (Выхлоп и EGCS)", fx: "Высокотемпературная ванадиевая коррозия выпускных клапанов и газового тракта" },
+  { k: "na", n: "Натрий (Na)", u: "мг/кг", min: 0, max: 150, st: 2, node: "u12", nm: "Узел 12 (Выхлоп и EGCS)", fx: "Вместе с ванадием образует легкоплавкие отложения и ускоряет прогар выпускных клапанов" },
+  { k: "alsi", n: "Кат. частицы (Al+Si)", u: "мг/кг", min: 0, max: 90, st: 1, node: "u10", nm: "Узел 10 (ТНВД и форсунки)", fx: "Абразивный износ плунжеров ТНВД, распылителей форсунок, поршневых колец и втулки" },
+  { k: "ulo", n: "Признак ULO (Ca / Zn / P)", u: "мг/кг", min: 0, max: 60, st: 1, node: "u9", nm: "Узел 9 (Контрольный фильтр)", fx: "Следы отработанного масла (Ca > 30 с Zn/P > 15) загрязняют фильтры и камеру сгорания" }
+];
+let gradeKey = "DMA";
+let cur = Object.assign({}, GRADES[gradeKey].b);
+let ecaActive = false;
+let tankPct = 76.0;
+let shipMode = "laden";
+let ignDelayDeg = 0;
+
+const gradeSel = document.getElementById("gradeSel");
+Object.keys(GRADES).forEach(function (k) {
+  const o = document.createElement("option");
+  o.value = k;
+  o.textContent = k + " — " + GRADES[k].t;
+  if (k === gradeKey) o.selected = true;
+  gradeSel.appendChild(o);
+});
+
+function checkRule(p, v, g, sCap) {
+  const l = g.l;
+  if (p.k === "visc") return { norm: l.vMin + "–" + l.vMax + " " + p.u, diff: v < l.vMin ? +(v - l.vMin).toFixed(2) : v > l.vMax ? +(v - l.vMax).toFixed(2) : 0 };
+  if (p.k === "dens") return { norm: "макс. " + l.dMax + " " + p.u, diff: v > l.dMax ? +(v - l.dMax).toFixed(1) : 0 };
+  if (p.k === "cetane") return l.cMin ? { norm: "мин. " + l.cMin, diff: v < l.cMin ? +(v - l.cMin).toFixed(1) : 0 } : null;
+  if (p.k === "s") return { norm: "макс. " + sCap.toFixed(2) + " " + p.u, diff: v > sCap ? +(v - sCap).toFixed(2) : 0 };
+  if (p.k === "flash") return { norm: "мин. " + l.fMin + " " + p.u, diff: v < l.fMin ? +(v - l.fMin).toFixed(0) : 0 };
+  if (p.k === "h2s") return { norm: "макс. " + l.hMax + " " + p.u, diff: v > l.hMax ? +(v - l.hMax).toFixed(1) : 0 };
+  if (p.k === "acid") return { norm: "макс. " + l.acMax + " " + p.u, diff: v > l.acMax ? +(v - l.acMax).toFixed(2) : 0 };
+  if (p.k === "tse") return { norm: "макс. " + l.tseMax.toFixed(2) + " " + p.u, diff: v > l.tseMax ? +(v - l.tseMax).toFixed(2) : 0 };
+  if (p.k === "ox") return l.oxMax ? { norm: "макс. " + l.oxMax + " " + p.u, diff: v > l.oxMax ? +(v - l.oxMax).toFixed(0) : 0 } : null;
+  if (p.k === "fame") return { norm: l.fameMax >= 100 ? "Report (до 100 %)" : "de minimis (≤ 0,5 %)", diff: v > l.fameMax ? +(v - l.fameMax).toFixed(1) : 0 };
+  if (p.k === "lhv") return { norm: "Report (ориентир " + g.b.lhv + ")", diff: v < g.b.lhv - 1.5 ? +(v - (g.b.lhv - 1.5)).toFixed(1) : 0 };
+  if (p.k === "mcr") return { norm: "макс. " + l.mcrMax + " " + p.u, diff: v > l.mcrMax ? +(v - l.mcrMax).toFixed(2) : 0 };
+  if (p.k === "cloud") return l.clMax !== 0 ? { norm: "ориентир макс. " + l.clMax + " °C", diff: v > l.clMax ? +(v - l.clMax).toFixed(0) : 0 } : null;
+  if (p.k === "cfpp") return l.cfppMax !== 0 ? { norm: "ориентир макс. " + l.cfppMax + " °C", diff: v > l.cfppMax ? +(v - l.cfppMax).toFixed(0) : 0 } : null;
+  if (p.k === "pour") return { norm: "макс. " + l.pMax + " °C", diff: v > l.pMax ? +(v - l.pMax).toFixed(0) : 0 };
+  if (p.k === "water") return { norm: "макс. " + l.wMax.toFixed(2) + " " + p.u, diff: v > l.wMax ? +(v - l.wMax).toFixed(2) : 0 };
+  if (p.k === "ash") return { norm: "макс. " + l.ashMax.toFixed(3) + " " + p.u, diff: v > l.ashMax ? +(v - l.ashMax).toFixed(3) : 0 };
+  if (p.k === "wsd") return l.wsdMax ? { norm: "макс. " + l.wsdMax + " " + p.u, diff: v > l.wsdMax ? +(v - l.wsdMax).toFixed(0) : 0 } : null;
+  if (p.k === "ccai") return l.ccaiMax ? { norm: "макс. " + l.ccaiMax, diff: v > l.ccaiMax ? +(v - l.ccaiMax).toFixed(0) : 0 } : null;
+  if (p.k === "v") return l.vMetalMax ? { norm: "макс. " + l.vMetalMax + " " + p.u, diff: v > l.vMetalMax ? +(v - l.vMetalMax).toFixed(0) : 0 } : null;
+  if (p.k === "na") return l.naMax ? { norm: "макс. " + l.naMax + " " + p.u, diff: v > l.naMax ? +(v - l.naMax).toFixed(0) : 0 } : null;
+  if (p.k === "alsi") return l.alsiMax ? { norm: "макс. " + l.alsiMax + " " + p.u, diff: v > l.alsiMax ? +(v - l.alsiMax).toFixed(0) : 0 } : null;
+  if (p.k === "ulo") return l.uloMax ? { norm: "Ca ≤ 30 " + p.u, diff: v > l.uloMax ? +(v - l.uloMax).toFixed(0) : 0 } : null;
+  return null;
+}
+
+function buildSliders() {
+  const g = GRADES[gradeKey];
+  const box = document.getElementById("slidersBox");
+  box.innerHTML = "";
+  PARAMS.forEach(function (p) {
+    if (!checkRule(p, cur[p.k], g, g.l.sMax)) return;
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML =
+      '<div class="row"><span>' + p.n + '</span><b id="val_' + p.k + '">' + cur[p.k] + ' ' + p.u + '</b></div>' +
+      '<input type="range" min="' + p.min + '" max="' + p.max + '" step="' + p.st + '" value="' + cur[p.k] + '">';
+    div.querySelector("input").addEventListener("input", function (e) {
+      cur[p.k] = parseFloat(e.target.value);
+      document.getElementById("val_" + p.k).textContent = cur[p.k] + " " + p.u;
+      evaluate();
+    });
+    box.appendChild(div);
+  });
+}
+
+function evaluate() {
+  const g = GRADES[gradeKey];
+  const sCap = ecaActive ? Math.min(g.l.sMax, 0.10) : g.l.sMax;
+  document.querySelectorAll("g[id^='u']").forEach(function (el) { el.classList.remove("unit-warn", "unit-eca"); });
+  if (ecaActive) document.getElementById("u4").classList.add("unit-eca");
+  document.getElementById("valveGate").setAttribute("x2", ecaActive ? "42" : "25");
+  document.getElementById("u4Mode").textContent = ecaActive ? "ECA ≤ 0,10 % S" : "Основной сорт";
+  ignDelayDeg = g.l.cMin ? Math.max(0, (g.l.cMin - cur.cetane) * 1.4) : Math.max(0, (cur.ccai - g.l.ccaiMax) * 0.6);
+
+  const devs = [];
+  const rows = [];
+  PARAMS.forEach(function (p) {
+    const r = checkRule(p, cur[p.k], g, sCap);
+    if (!r) return;
+    if (r.diff !== 0) {
+      document.getElementById(p.node).classList.add("unit-warn");
+      const sg = r.diff > 0 ? "+" + r.diff : String(r.diff);
+      devs.push('<div class="card bad"><b>' + p.nm + ':</b> ' + p.n + ' (' + sg + ' ' + p.u + ') — ' + p.fx + '</div>');
+    }
+    rows.push('<tr class="' + (r.diff !== 0 ? "row-bad" : "") + '"><td>' + p.n + '</td><td>' + r.norm + '</td><td>' + cur[p.k] + ' ' + p.u + '</td><td>' + p.nm + '</td><td>' + p.fx + '</td></tr>');
+  });
+
+  document.getElementById("specTitle").textContent = "Спецификация ISO 8217:2024 — " + gradeKey + " (" + g.t + ")";
+  document.getElementById("specHost").innerHTML = "<table><thead><tr><th>Параметр</th><th>Норма</th><th>Текущее</th><th>Узел</th><th>Влияние на систему и поршень</th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+  document.getElementById("devBox").innerHTML = devs.length ? devs.join("") : '<div class="card" style="border-color:var(--ok)">Все показатели ' + gradeKey + ' в пределах нормы ISO 8217:2024.</div>';
+}
+gradeSel.addEventListener("change", function () {
+  gradeKey = gradeSel.value;
+  cur = Object.assign({}, GRADES[gradeKey].b);
+  buildSliders();
+  evaluate();
+});
+
+document.getElementById("resetBtn").addEventListener("click", function () {
+  ecaActive = false;
+  document.getElementById("ecaBtn").classList.remove("eca-blink");
+  cur = Object.assign({}, GRADES[gradeKey].b);
+  tankPct = 76.0;
+  buildSliders();
+  evaluate();
+});
+
+document.getElementById("ecaBtn").addEventListener("click", function (e) {
+  ecaActive = !ecaActive;
+  e.target.classList.toggle("eca-blink", ecaActive);
+  evaluate();
+});
+
+document.getElementById("refillBtn").addEventListener("click", function () {
+  tankPct = 92.0;
+});
+
+document.querySelectorAll(".mode-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".mode-btn").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    shipMode = btn.dataset.mode;
+    const sp = document.getElementById("speedSl");
+    const rd = document.getElementById("rudderSl");
+    if (shipMode === "stop") { sp.value = 0; rd.value = 0; }
+    if (shipMode === "turn") { sp.value = 8; rd.value = 22; }
+    if (shipMode === "ballast") { sp.value = 15; rd.value = 0; }
+    if (shipMode === "laden") { sp.value = 14; rd.value = 0; }
+  });
+});
+
+let angle = 0;
+function tick() {
+  const spd = parseFloat(document.getElementById("speedSl").value);
+  const rud = parseFloat(document.getElementById("rudderSl").value);
+  document.getElementById("speedVal").textContent = spd.toFixed(1) + " уз";
+  document.getElementById("rudderVal").textContent = rud + "°";
+
+  const loadFactor = shipMode === "ballast" ? 0.78 : shipMode === "stop" ? 0.15 : 1.0;
+  const turnPenalty = 1 + Math.abs(rud) * 0.012;
+  const lhvFactor = GRADES[gradeKey].b.lhv / Math.max(35, cur.lhv);
+  const tDay = (spd === 0 ? 1.8 : (1.8 + 0.014 * Math.pow(spd, 2.85) * loadFactor) * turnPenalty) * lhvFactor;
+  const lHour = (tDay * 1000) / (24 * (cur.dens / 1000));
+  const rpm = spd === 0 ? 0 : Math.round(spd * 6.8 * (shipMode === "ballast" ? 0.94 : 1.0));
+
+  document.getElementById("consVal").textContent = tDay.toFixed(1) + " т/сут";
+  document.getElementById("flowVal").textContent = Math.round(lHour) + " л/ч";
+
+  tankPct = Math.max(0, tankPct - tDay * 0.0022);
+  document.getElementById("tankVal").textContent = tankPct.toFixed(1) + " %";
+  document.getElementById("u3Pct").textContent = Math.round(tankPct) + "%";
+  const h = Math.max(2, (tankPct / 100) * 61);
+  document.getElementById("u3Fuel").setAttribute("y", 95 - h);
+  document.getElementById("u3Fuel").setAttribute("height", h);
+  const low = tankPct < 20;
+  document.getElementById("u3Lamp").setAttribute("fill", low ? "#ef4444" : "#22c55e");
+  document.getElementById("u3Fuel").setAttribute("fill", low ? "#dc2626" : "#0284c7");
+  document.getElementById("tankKpi").classList.toggle("bad", low);
+
+  angle = (angle + rpm * 0.09) % 720;
+  const rad = (angle * Math.PI) / 180;
+  const stroke = (1 - Math.cos(rad)) * 32;
+  document.getElementById("pistonGroup").setAttribute("transform", "translate(0," + stroke + ")");
+  const px = 53 + Math.sin(rad) * 20;
+  const py = 204 + Math.cos(rad) * 20;
+  document.getElementById("crankPin").setAttribute("cx", px);
+  document.getElementById("crankPin").setAttribute("cy", py);
+  document.getElementById("conRod").setAttribute("y1", 76 + stroke);
+  document.getElementById("conRod").setAttribute("x2", px);
+  document.getElementById("conRod").setAttribute("y2", py);
+
+  const injStart = 352 + ignDelayDeg;
+  const injEnd = 388 + ignDelayDeg;
+  document.getElementById("spray").setAttribute("opacity", rpm > 0 && angle >= injStart && angle <= injEnd ? "0.92" : "0");
+  document.getElementById("plunger").setAttribute("y", 34 - Math.sin(rad) * 8);
+  document.getElementById("pumpGear").setAttribute("transform", "translate(30,31) rotate(" + (angle * 1.5) + ")");
+  document.getElementById("rotorSep").setAttribute("transform", "translate(37,58) scale(" + (0.7 + 0.3 * Math.cos(rad * 2)) + ",1)");
+
+  const phase = rpm === 0 ? "Стоп" : angle < 180 ? "Впуск" : angle < 360 ? "Сжатие" : angle < 540 ? "Рабочий ход" : "Выпуск";
+  const delayNote = ignDelayDeg > 0 ? " • задержка +" + ignDelayDeg.toFixed(1) + "°" : "";
+  document.getElementById("rpmPhase").textContent = rpm + " об/мин • " + phase + delayNote;
+  requestAnimationFrame(tick);
+}
+
+buildSliders();
+evaluate();
+tick();
+</script>
+</body>
+</html>
