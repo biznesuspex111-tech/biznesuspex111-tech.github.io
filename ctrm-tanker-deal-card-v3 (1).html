@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>CTRM v3 — Полная рабочая станция (8 модулей: Книга, Позиция, Котировки, MTM, Laytime, SGS, Хедж, Инвойс)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #cbd5e1;
+    --accent: #0f4c81;
+    --accent-2: #0284c7;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    padding: 14px;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  .topbar {
+    background: #0f172a;
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .topbar .sub { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .btn {
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #fff;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: #334155; }
+  .btn.primary { background: #0284c7; border-color: #38bdf8; }
+  .btn.light { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn.light:hover { background: #f8fafc; }
+  .btn.danger { background: #991b1b; border-color: #ef4444; }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab {
+    background: #fff;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .banner {
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    border: 2px solid;
+  }
+  .banner.ok { background: var(--green-bg); border-color: var(--green); color: #14532d; }
+  .banner.stop { background: var(--red-bg); border-color: var(--red); color: #7f1d1d; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .col-12 { grid-column: span 12; }
+  .col-8 { grid-column: span 8; }
+  .col-6 { grid-column: span 6; }
+  .col-4 { grid-column: span 4; }
+  @media (max-width: 960px) {
+    .col-8, .col-6, .col-4 { grid-column: span 12; }
+  }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 9px;
+  }
+  label.f {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    gap: 4px;
+  }
+  input, select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--ink);
+    background: #fff;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent-2); border-color: var(--accent-2); }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .kpi .k { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi .v { font-size: 17px; font-weight: 700; margin-top: 3px; }
+  .kpi.pos .v { color: var(--green); }
+  .kpi.neg .v { color: var(--red); }
+  .light-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .light-pill .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .light-pill.green { background: var(--green-bg); color: var(--green); border: 1px solid #86efac; }
+  .light-pill.green .dot { background: #16a34a; }
+  .light-pill.red { background: var(--red-bg); color: var(--red); border: 1px solid #fca5a5; }
+  .light-pill.red .dot { background: #dc2626; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: middle;
+  }
+  th { font-size: 11px; color: var(--muted); text-transform: uppercase; background: #f8fafc; }
+  tr.selected-row { background: #e0f2fe; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .chart-wrap {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .chart-svg { width: 100%; height: 220px; display: block; }
+  .route-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .route-svg { width: 100%; height: 145px; display: block; }
+  .small { font-size: 11px; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+  .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .curve-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
+  @media (max-width: 820px) { .curve-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>CTRM v3 — Локальная рабочая станция (8 модулей физической торговли)</h1>
+      <div class="sub">Книга из нескольких сделок • Net Exposure • Котировки • MTM и графики разрыва • Laytime / NOR / Демередж • SGS • Хедж • Инвойсы и Аудит</div>
+    </div>
+    <div class="controls">
+      <label class="f" style="color:#cbd5e1; flex-direction:row; align-items:center; gap:6px;">
+        Роль:
+        <select id="userRole" style="width:auto; padding:5px 8px; font-size:12px;" onchange="logAudit('Смена роли: ' + this.value)">
+          <option value="Трейдер">Трейдер</option>
+          <option value="Риск-менеджер">Риск-менеджер</option>
+          <option value="Оператор">Оператор (Laytime / AIS)</option>
+          <option value="Бэк-офис">Бэк-офис (LC / Инвойс)</option>
+        </select>
+      </label>
+      <button class="btn primary" onclick="addDeal()">+ Новая сделка</button>
+      <button class="btn" onclick="exportBook()">Экспорт JSON</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">Импорт JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBook(event)">
+      <button class="btn danger" onclick="resetBook()">Сброс</button>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="portfolioKpis"></div>
+  <div id="globalBanner" class="banner ok">
+    <div id="globalBannerText">Активная сделка: проход открыт</div>
+    <div id="globalBannerActions"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('book', this)">1. Книга и Позиция</button>
+    <button class="tab" onclick="showTab('deal', this)">2. Карточка сделки (FOB/CIF + Светофор)</button>
+    <button class="tab" onclick="showTab('pricing', this)">3. Котировки, MTM и 2 графика</button>
+    <button class="tab" onclick="showTab('logistics', this)">4. Рейс, NOR, Laytime и Демередж</button>
+    <button class="tab" onclick="showTab('quality', this)">5. Тикеты SGS и Качество</button>
+    <button class="tab" onclick="showTab('hedge', this)">6. Хедж / Свопы и Лимиты</button>
+    <button class="tab" onclick="showTab('invoice', this)">7. Инвойсы (Provisional / Final) и LC</button>
+    <button class="tab" onclick="showTab('audit', this)">8. Журнал аудита</button>
+  </div>
+
+  <div id="panel-book" class="panel active">
+    <div class="card" style="margin-bottom:12px;">
+      <h2>Портфель сделок (выберите строку для работы во всех модулях) <span class="badge" id="bookCountBadge">0 сделок</span></h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Направление</th>
+              <th>Базис</th>
+              <th>Контрагент</th>
+              <th>Продукт / Судно</th>
+              <th>Объём, т</th>
+              <th>Своп, т</th>
+              <th>Непокрыто, т</th>
+              <th>Маржа, $/т</th>
+              <th>MTM P&amp;L, $</th>
+              <th>Светофор</th>
+            </tr>
+          </thead>
+          <tbody id="bookBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card col-6">
+        <h2>Сводный Net Exposure книги по продуктам</h2>
+        <table>
+          <thead>
+            <tr><th>Продукт</th><th>Покупка, т</th><th>Продажа, т</th><th>Своп, т</th><th>Чистая позиция, т</th></tr>
+          </thead>
+          <tbody id="exposureBody"></tbody>
+        </table>
+      </div>
+      <div class="card col-6">
+        <h2>Разделение ценового риска (Basis Isolation) по активной сделке</h2>
+        <div id="basisBreakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-deal" class="panel">
+    <div class="grid">
+      <div class="card col-8">
+        <h2>Реквизиты, базис и календарь активной сделки <span class="badge" id="activeDealBadge">—</span></h2>
+        <div class="fields" id="dealFields"></div>
+      </div>
+      <div class="card col-4">
+        <h2>Операционные блокировки</h2>
+        <div id="quickFlags" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Контрольные шлюзы сделки (кликабельный светофор) <span class="badge" id="gateSummary">0 / 0</span></h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>#</th><th>Этап</th><th>Обязательное условие / документ</th><th>Срок</th><th>Светофор</th></tr></thead>
+          <tbody id="gatesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-pricing" class="panel">
+    <div class="card" style="margin-bottom:12px;">
+      <h2>Формула цены (Platts 5 дней / Среднемесячная / ICE) и кривая до оплаты</h2>
+      <div class="fields" id="pricingFields"></div>
+      <div class="small" style="margin:10px 0 6px;"><strong>Кривая рынка ($/т) от даты контракта до оплаты (7 контрольных точек):</strong></div>
+      <div class="curve-grid" id="curveInputs"></div>
+      <div class="grid" style="margin-bottom:0;">
+        <div class="col-6">
+          <div class="chart-wrap">
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">График 1: Рыночная цена против порога безубыточности ($/т)</div>
+            <svg id="priceGapSvg" class="chart-svg" viewBox="0 0 560 220"></svg>
+            <div class="legend">
+              <span class="legend-item"><span class="swatch" style="background:#0284c7;"></span>Цена рынка (с дифф. и SGS)</span>
+              <span class="legend-item"><span class="swatch" style="background:#dc2626;"></span>Порог безубыточности</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="chart-wrap">
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">График 2: Накопленный плюс / минус ($/т) — без свопа и со свопом</div>
+            <svg id="pnlGapSvg" class="chart-svg" viewBox="0 0 560 220"></svg>
+            <div class="legend">
+              <span class="legend-item"><span class="swatch" style="background:#f97316;"></span>Без свопа</span>
+              <span class="legend-item"><span class="swatch" style="background:#15803d;"></span>Со свопом</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-logistics" class="panel">
+    <div class="grid">
+      <div class="card col-6">
+        <h2>NOR, Laytime и расчёт демереджа</h2>
+        <div class="fields" id="laytimeFields"></div>
+        <div id="laytimeSummary" style="margin-top:10px;"></div>
+      </div>
+      <div class="card col-6">
+        <h2>Маршрут, положение топлива и остаток времени</h2>
+        <div class="fields" id="routeFields" style="margin-bottom:10px;"></div>
+        <div class="route-box">
+          <svg class="route-svg" viewBox="0 0 1000 145" preserveAspectRatio="none">
+            <path d="M 80 102 Q 320 22, 520 72 T 920 62" fill="none" stroke="#334155" stroke-width="5" stroke-dasharray="10 8"/>
+            <path id="routeDone" d="M 80 102 Q 320 22, 520 72 T 920 62" fill="none" stroke="#38bdf8" stroke-width="5"/>
+            <circle cx="80" cy="102" r="9" fill="#22c55e"/>
+            <text x="80" y="130" fill="#cbd5e1" font-size="13" text-anchor="middle" id="svgLoadPort">Погрузка</text>
+            <circle cx="920" cy="62" r="9" fill="#38bdf8"/>
+            <text x="920" y="42" fill="#cbd5e1" font-size="13" text-anchor="middle" id="svgDischPort">Выгрузка</text>
+            <g id="vesselMarker" transform="translate(520,72)">
+              <circle r="13" fill="#0ea5e9" stroke="#fff" stroke-width="2.5"/>
+              <text y="4" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">MT</text>
+            </g>
+          </svg>
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:6px; font-size:12px;">
+            <div><strong>Топливо:</strong> <span id="cargoLocation">—</span></div>
+            <div><strong>Осталось:</strong> <span id="remInfo">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-quality" class="panel">
+    <div class="card">
+      <h2>Сравнение замеров SGS: порт погрузки (B/L) vs порт выгрузки (Outturn) и штрафы качества</h2>
+      <div class="fields" id="qualityFields"></div>
+      <div id="qualitySummary" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="panel-hedge" class="panel">
+    <div class="card">
+      <h2>Бумажный хедж (свопы / фьючерсы ICE), блокировка закрытия и кредитный лимит</h2>
+      <div class="fields" id="hedgeFields"></div>
+      <div id="hedgeSummary" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="panel-invoice" class="panel">
+    <div class="card">
+      <h2>Предварительный (Provisional) и финальный (Final True-Up) инвойс под аккредитив LC MT700</h2>
+      <div id="invoiceTable"></div>
+    </div>
+  </div>
+
+  <div id="panel-audit" class="panel">
+    <div class="card">
+      <h2>Журнал действий и ролей (сохраняется в localStorage)</h2>
+      <table>
+        <thead><tr><th>Время</th><th>Роль</th><th>Событие</th></tr></thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "ctrm_v3_workbook";
+
+function defaultGates(term) {
+  if (term === "FOB") {
+    return [
+      { title: "Контракт, KYC и кредитный лимит", doc: "Договор FOB, проверка санкций и лимита", when: "Контракт", ok: true },
+      { title: "Квота и экспортная лицензия", doc: "Действующая квота, сертификат происхождения", when: "До Laycan", ok: true },
+      { title: "Номинация и веттинг танкера", doc: "Одобрение судна терминалом (SIRE)", when: "До Laycan", ok: true },
+      { title: "Аккредитив LC MT700", doc: "Открыт по UCP 600, проверка банком", when: "До налива", ok: true },
+      { title: "Разрешение порта погрузки", doc: "Port Clearance (красный останавливает налив)", when: "Налив", ok: true },
+      { title: "Замеры SGS и паспорт качества", doc: "Q&Q, CoQ в допусках контракта", when: "Дата B/L", ok: true },
+      { title: "Коносамент B/L (FOB)", doc: "3/3 Clean on Board — Freight Payable as per Charter Party", when: "Дата B/L", ok: true },
+      { title: "Фиксация цены и раскрытие LC", doc: "Финальный инвойс и оплата", when: "Оплата", ok: true }
+    ];
+  }
+  return [
+    { title: "Контракт, KYC и кредитный лимит", doc: "Договор CIF, проверка санкций и лимита", when: "Контракт", ok: true },
+    { title: "Квота и лицензии (экспорт/импорт)", doc: "Экспортная и импортная квоты, CoO", when: "До Laycan", ok: true },
+    { title: "Фрахт и страховка ICC (A) 110%", doc: "Чартер-партия продавца и полис груза", when: "До налива", ok: true },
+    { title: "Аккредитив LC MT700", doc: "Открыт по UCP 600, согласован пакет документов", when: "До налива", ok: true },
+    { title: "Разрешение порта погрузки", doc: "Port Clearance (красный останавливает налив)", when: "Налив", ok: true },
+    { title: "Замеры SGS на погрузке", doc: "Q&Q, CoQ, пломбы танков", when: "Дата B/L", ok: true },
+    { title: "Коносамент B/L (CIF)", doc: "3/3 Clean on Board — Freight Prepaid", when: "Дата B/L", ok: true },
+    { title: "Ценовое окно и своп-хедж", doc: "Фиксация индекса и сверка покрытия", when: "Окно цены", ok: true },
+    { title: "Разрешение порта выгрузки", doc: "Port Clearance до входа и швартовки", when: "ETA", ok: true },
+    { title: "SGS выгрузка (outturn) и оплата LC", doc: "True-up инвойс, раскрытие аккредитива", when: "Оплата", ok: true }
+  ];
+}
+
+function defaultState() {
+  return {
+    activeIdx: 0,
+    audit: [{ ts: new Date().toLocaleTimeString("ru-RU"), role: "Трейдер", msg: "Инициализирована книга из 2 сделок (CIF и FOB)" }],
+    deals: [
+      {
+        id: "TRD-2026-1105-CIF",
+        side: "Sell",
+        incoterm: "CIF",
+        counterparty: "Vitol SA",
+        vessel: "MT Granit Star (LR2)",
+        product: "ULSD 10ppm",
+        volume: 80000,
+        creditLimit: 65000000,
+        contractDate: "2026-11-05",
+        laycanStart: "2026-11-22",
+        laycanEnd: "2026-11-25",
+        blDate: "2026-11-24",
+        etaDate: "2026-12-15",
+        payDate: "2027-01-05",
+        lcRef: "LC-UCP600-7741",
+        quotaRef: "Q-2026-884",
+        pricingMode: "platts5",
+        buyPrice: 712,
+        diffPrice: 18,
+        monthlyAvg: 724,
+        icePrice: 728,
+        freight: 14,
+        insurance: 1.2,
+        fees: 2.8,
+        altPortPrice: 736,
+        curve: [732, 736, 724, 716, 722, 734, 739],
+        swapVol: 40000,
+        swapEntry: 726,
+        swapNow: 722,
+        swapCloseAllowed: true,
+        portLoadClear: true,
+        portDischClear: true,
+        quotaOk: true,
+        allowedLaytimeHrs: 72,
+        usedLaytimeHrs: 86,
+        demurrageDayUsd: 38000,
+        loadPort: "Янбу",
+        dischPort: "Роттердам (ARA)",
+        distanceNm: 4800,
+        speedKn: 13.5,
+        progressPct: 58,
+        sulfurLimit: 10,
+        sulfurLoad: 8.5,
+        sulfurDisch: 9.0,
+        waterLimit: 0.05,
+        waterLoad: 0.02,
+        waterDisch: 0.03,
+        penaltyRate: 22,
+        outturnPct: -0.10,
+        gates: defaultGates("CIF")
+      },
+      {
+        id: "TRD-2026-1112-FOB",
+        side: "Buy",
+        incoterm: "FOB",
+        counterparty: "Aramco Trading",
+        vessel: "MT Baltic Wave (MR)",
+        product: "ULSD 10ppm",
+        volume: 35000,
+        creditLimit: 32000000,
+        contractDate: "2026-11-12",
+        laycanStart: "2026-11-28",
+        laycanEnd: "2026-12-01",
+        blDate: "2026-11-29",
+        etaDate: "2026-12-18",
+        payDate: "2026-12-29",
+        lcRef: "LC-UCP600-8890",
+        quotaRef: "Q-2026-902",
+        pricingMode: "ice",
+        buyPrice: 708,
+        diffPrice: 12,
+        monthlyAvg: 719,
+        icePrice: 721,
+        freight: 0,
+        insurance: 0,
+        fees: 2.1,
+        altPortPrice: 726,
+        curve: [718, 720, 721, 717, 719, 723, 725],
+        swapVol: 20000,
+        swapEntry: 720,
+        swapNow: 718,
+        swapCloseAllowed: true,
+        portLoadClear: true,
+        portDischClear: true,
+        quotaOk: true,
+        allowedLaytimeHrs: 60,
+        usedLaytimeHrs: 54,
+        demurrageDayUsd: 26000,
+        loadPort: "Дукм",
+        dischPort: "Бейра",
+        distanceNm: 3100,
+        speedKn: 13.0,
+        progressPct: 40,
+        sulfurLimit: 10,
+        sulfurLoad: 7.8,
+        sulfurDisch: 8.1,
+        waterLimit: 0.05,
+        waterLoad: 0.02,
+        waterDisch: 0.02,
+        penaltyRate: 20,
+        outturnPct: -0.08,
+        gates: defaultGates("FOB")
+      }
+    ]
+  };
+}
+
+let app = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.deals) && parsed.deals.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return defaultState();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(app)); } catch (e) {}
+}
+
+function logAudit(msg) {
+  const role = document.getElementById("userRole").value;
+  app.audit.unshift({ ts: new Date().toLocaleTimeString("ru-RU"), role, msg });
+  app.audit = app.audit.slice(0, 60);
+  saveState();
+  renderAudit();
+}
+
+function activeDeal() {
+  if (app.activeIdx >= app.deals.length) app.activeIdx = 0;
+  return app.deals[app.activeIdx];
+}
+
+function calcDeal(d) {
+  const indexPrice = d.pricingMode === "monthly" ? d.monthlyAvg : (d.pricingMode === "ice" ? d.icePrice : (d.curve[1] + d.curve[2] + d.curve[3]) / 3);
+  const offSpec = d.sulfurDisch > d.sulfurLimit || d.waterDisch > d.waterLimit;
+  const penalty = offSpec ? d.penaltyRate : 0;
+  const demurrageHrs = Math.max(0, d.usedLaytimeHrs - d.allowedLaytimeHrs);
+  const demurrageUsd = (demurrageHrs / 24) * d.demurrageDayUsd;
+  const demurragePerMt = d.volume > 0 ? demurrageUsd / d.volume : 0;
+  const fr = d.incoterm === "CIF" ? d.freight : 0;
+  const ins = d.incoterm === "CIF" ? d.insurance : 0;
+  const totalCost = d.buyPrice + fr + ins + d.fees + demurragePerMt;
+  const netSell = indexPrice + d.diffPrice - penalty;
+  const marginPerMt = netSell - totalCost;
+  const effVol = d.volume * (1 + d.outturnPct / 100);
+  const swapPnl = (d.swapEntry - d.swapNow) * d.swapVol;
+  const mtmTotal = marginPerMt * effVol + swapPnl;
+  const notional = netSell * effVol;
+  const greenGates = d.gates.filter(g => g.ok).length;
+  const unhedged = d.volume - d.swapVol;
+  const isRed = marginPerMt < 0 || mtmTotal < 0 || offSpec || !d.portLoadClear || !d.portDischClear || !d.quotaOk || greenGates < d.gates.length || notional > d.creditLimit;
+  return { indexPrice, offSpec, penalty, demurrageHrs, demurrageUsd, demurragePerMt, fr, ins, totalCost, netSell, marginPerMt, effVol, swapPnl, mtmTotal, notional, greenGates, unhedged, isRed };
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("panel-" + name).classList.add("active");
+  btn.classList.add("active");
+}
+
+function selectDeal(i) {
+  app.activeIdx = i;
+  saveState();
+  renderAll();
+}
+
+function addDeal() {
+  const n = app.deals.length + 1;
+  app.deals.push({
+    ...JSON.parse(JSON.stringify(activeDeal())),
+    id: `TRD-2027-0${n}-CIF`,
+    counterparty: "Shell Trading",
+    incoterm: "CIF",
+    volume: 50000,
+    swapVol: 25000,
+    gates: defaultGates("CIF")
+  });
+  app.activeIdx = app.deals.length - 1;
+  logAudit("Добавлена сделка " + activeDeal().id);
+  renderAll();
+}
+
+function resetBook() {
+  localStorage.removeItem(STORAGE_KEY);
+  app = defaultState();
+  renderAll();
+}
+
+function exportBook() {
+  const blob = new Blob([JSON.stringify(app, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ctrm-v3-book.json";
+  a.click();
+}
+
+function importBook(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && Array.isArray(parsed.deals) && parsed.deals.length > 0) {
+        app = parsed;
+        app.activeIdx = 0;
+        logAudit("Импортирована книга сделок из JSON");
+        renderAll();
+      }
+    } catch (e) {}
+  };
+  reader.readAsText(file);
+}
+
+function updateField(key, val, isNum) {
+  const d = activeDeal();
+  d[key] = isNum ? (parseFloat(val) || 0) : val;
+  if (key === "incoterm") {
+    d.gates = defaultGates(val);
+    logAudit(`Сделка ${d.id}: смена базиса на ${val}`);
+  }
+  saveState();
+  renderAll();
+}
+
+function toggleBool(key, label) {
+  const d = activeDeal();
+  d[key] = !d[key];
+  logAudit(`${d.id}: ${label} -> ${d[key] ? "ЗЕЛЁНЫЙ" : "КРАСНЫЙ"}`);
+  renderAll();
+}
+
+function toggleGate(idx) {
+  const d = activeDeal();
+  d.gates[idx].ok = !d.gates[idx].ok;
+  logAudit(`${d.id}: этап "${d.gates[idx].title}" -> ${d.gates[idx].ok ? "ЗЕЛЁНЫЙ" : "КРАСНЫЙ"}`);
+  renderAll();
+}
+
+function inputHtml(label, key, val, type = "text", step = "") {
+  const isNum = type === "number";
+  return `<label class="f">${label}<input type="${type}" ${step ? `step="${step}"` : ""} value="${val}" onchange="updateField('${key}', this.value, ${isNum})"></label>`;
+}
+
+function renderAll() {
+  const d = activeDeal();
+  const c = calcDeal(d);
+
+  let totalPhys = 0, totalSwap = 0, totalMtm = 0;
+  const expMap = {};
+  app.deals.forEach(item => {
+    const ci = calcDeal(item);
+    totalPhys += item.volume;
+    totalSwap += item.swapVol;
+    totalMtm += ci.mtmTotal;
+    if (!expMap[item.product]) expMap[item.product] = { buy: 0, sell: 0, swap: 0 };
+    if (item.side === "Buy") expMap[item.product].buy += item.volume;
+    else expMap[item.product].sell += item.volume;
+    expMap[item.product].swap += item.swapVol;
+  });
+
+  document.getElementById("portfolioKpis").innerHTML = `
+    <div class="kpi"><div class="k">Сделок в книге</div><div class="v">${app.deals.length}</div></div>
+    <div class="kpi"><div class="k">Физический объём</div><div class="v">${totalPhys.toLocaleString("ru-RU")} т</div></div>
+    <div class="kpi"><div class="k">Покрытие свопами</div><div class="v">${totalSwap.toLocaleString("ru-RU")} т</div></div>
+    <div class="kpi ${totalMtm >= 0 ? "pos" : "neg"}"><div class="k">Суммарный MTM книги</div><div class="v">${totalMtm >= 0 ? "+" : ""}$${Math.round(totalMtm).toLocaleString("ru-RU")}</div></div>
+    <div class="kpi ${c.marginPerMt >= 0 ? "pos" : "neg"}"><div class="k">Маржа активной (${d.id})</div><div class="v">${c.marginPerMt >= 0 ? "+" : ""}$${c.marginPerMt.toFixed(2)}/т</div></div>
+  `;
+
+  const banner = document.getElementById("globalBanner");
+  const reasons = [];
+  if (c.marginPerMt < 0 || c.mtmTotal < 0) reasons.push("убыток по MTM");
+  if (c.offSpec) reasons.push("брак SGS");
+  if (!d.portLoadClear) reasons.push("нет разрешения порта погрузки (стоп налива)");
+  if (!d.portDischClear) reasons.push("нет разрешения порта выгрузки");
+  if (!d.quotaOk) reasons.push("нет квоты");
+  if (c.notional > d.creditLimit) reasons.push("превышен кредитный лимит");
+  if (c.greenGates < d.gates.length) reasons.push(`шлюзы ${c.greenGates}/${d.gates.length}`);
+
+  banner.className = "banner " + (reasons.length === 0 ? "ok" : "stop");
+  document.getElementById("globalBannerText").textContent = reasons.length === 0
+    ? `ЗЕЛЁНЫЙ СВЕТ (${d.id} / ${d.incoterm}): проход открыт, MTM ${c.mtmTotal >= 0 ? "+" : ""}$${Math.round(c.mtmTotal).toLocaleString("ru-RU")}`
+    : `КРАСНЫЙ СТОП (${d.id} / ${d.incoterm}): ${reasons.join(" • ")}`;
+  document.getElementById("globalBannerActions").innerHTML = reasons.length === 0 ? "" :
+    `<button class="btn light" onclick="updateField('dischPort', 'Аугуста (разворот)', false); logAudit('Разворот судна ${d.vessel} в альт. порт');">Развернуть танкер</button>`;
+
+  document.getElementById("bookCountBadge").textContent = `${app.deals.length} сделок`;
+  document.getElementById("bookBody").innerHTML = app.deals.map((item, i) => {
+    const ci = calcDeal(item);
+    return `<tr class="${i === app.activeIdx ? "selected-row" : ""}" style="cursor:pointer" onclick="selectDeal(${i})">
+      <td><strong>${item.id}</strong></td>
+      <td>${item.side === "Buy" ? "Покупка" : "Продажа"}</td>
+      <td><span class="badge">${item.incoterm}</span></td>
+      <td>${item.counterparty}</td>
+      <td>${item.product} / ${item.vessel}</td>
+      <td>${item.volume.toLocaleString("ru-RU")}</td>
+      <td>${item.swapVol.toLocaleString("ru-RU")}</td>
+      <td>${ci.unhedged.toLocaleString("ru-RU")}</td>
+      <td style="color:${ci.marginPerMt >= 0 ? "var(--green)" : "var(--red)"}; font-weight:700">${ci.marginPerMt >= 0 ? "+" : ""}$${ci.marginPerMt.toFixed(2)}</td>
+      <td style="color:${ci.mtmTotal >= 0 ? "var(--green)" : "var(--red)"}; font-weight:700">${ci.mtmTotal >= 0 ? "+" : ""}$${Math.round(ci.mtmTotal).toLocaleString("ru-RU")}</td>
+      <td><span class="light-pill ${ci.isRed ? "red" : "green"}"><span class="dot"></span>${ci.isRed ? "СТОП" : "ОК"}</span></td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("exposureBody").innerHTML = Object.entries(expMap).map(([prod, x]) => {
+    const net = x.buy - x.sell - x.swap;
+    return `<tr><td><strong>${prod}</strong></td><td>${x.buy.toLocaleString("ru-RU")}</td><td>${x.sell.toLocaleString("ru-RU")}</td><td>${x.swap.toLocaleString("ru-RU")}</td><td><strong>${net.toLocaleString("ru-RU")}</strong></td></tr>`;
+  }).join("");
+
+  document.getElementById("basisBreakdown").innerHTML = `
+    <table>
+      <tr><td>Базовый индекс (${d.pricingMode})</td><td><strong>$${c.indexPrice.toFixed(2)}/т</strong></td></tr>
+      <tr><td>Дифференциал сорта</td><td><strong>+$${d.diffPrice.toFixed(2)}/т</strong></td></tr>
+      <tr><td>Фрахт + страховка (${d.incoterm})</td><td><strong>-$${(c.fr + c.ins).toFixed(2)}/т</strong></td></tr>
+      <tr><td>Порт / SGS / LC сборы</td><td><strong>-$${d.fees.toFixed(2)}/т</strong></td></tr>
+      <tr><td>Демередж (сверх Laytime)</td><td><strong>-$${c.demurragePerMt.toFixed(2)}/т</strong></td></tr>
+      <tr><td>Штраф качества SGS</td><td><strong>-$${c.penalty.toFixed(2)}/т</strong></td></tr>
+    </table>
+  `;
+
+  document.getElementById("activeDealBadge").textContent = `${d.id} • ${d.incoterm}`;
+  document.getElementById("dealFields").innerHTML =
+    inputHtml("ID сделки", "id", d.id) +
+    `<label class="f">Базис поставки<select onchange="updateField('incoterm', this.value, false)"><option value="FOB" ${d.incoterm === "FOB" ? "selected" : ""}>FOB</option><option value="CIF" ${d.incoterm === "CIF" ? "selected" : ""}>CIF</option></select></label>` +
+    `<label class="f">Направление<select onchange="updateField('side', this.value, false)"><option value="Sell" ${d.side === "Sell" ? "selected" : ""}>Продажа</option><option value="Buy" ${d.side === "Buy" ? "selected" : ""}>Покупка</option></select></label>` +
+    inputHtml("Контрагент", "counterparty", d.counterparty) +
+    inputHtml("Танкер", "vessel", d.vessel) +
+    inputHtml("Продукт", "product", d.product) +
+    inputHtml("Объём, т", "volume", d.volume, "number", "500") +
+    inputHtml("Дата контракта", "contractDate", d.contractDate, "date") +
+    inputHtml("Laycan начало", "laycanStart", d.laycanStart, "date") +
+    inputHtml("Laycan конец", "laycanEnd", d.laycanEnd, "date") +
+    inputHtml("Дата B/L", "blDate", d.blDate, "date") +
+    inputHtml("ETA выгрузка", "etaDate", d.etaDate, "date") +
+    inputHtml("Дата оплаты", "payDate", d.payDate, "date") +
+    inputHtml("Аккредитив LC", "lcRef", d.lcRef) +
+    inputHtml("Квота", "quotaRef", d.quotaRef);
+
+  document.getElementById("quickFlags").innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center;"><span class="small"><strong>Разрешение порта погрузки</strong></span><button class="light-pill ${d.portLoadClear ? "green" : "red"}" onclick="toggleBool('portLoadClear','Порт погрузки')"><span class="dot"></span>${d.portLoadClear ? "ЗЕЛЁНЫЙ" : "СТОП НАЛИВА"}</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;"><span class="small"><strong>Разрешение порта выгрузки</strong></span><button class="light-pill ${d.portDischClear ? "green" : "red"}" onclick="toggleBool('portDischClear','Порт выгрузки')"><span class="dot"></span>${d.portDischClear ? "ЗЕЛЁНЫЙ" : "ЗАПРЕТ"}</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;"><span class="small"><strong>Квота и лицензия</strong></span><button class="light-pill ${d.quotaOk ? "green" : "red"}" onclick="toggleBool('quotaOk','Квота')"><span class="dot"></span>${d.quotaOk ? "ЗЕЛЁНЫЙ" : "НЕТ КВОТЫ"}</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;"><span class="small"><strong>Закрытие свопа</strong></span><button class="light-pill ${d.swapCloseAllowed ? "green" : "red"}" onclick="toggleBool('swapCloseAllowed','Закрытие свопа')"><span class="dot"></span>${d.swapCloseAllowed ? "РАЗРЕШЕНО" : "БЛОК"}</button></div>
+  `;
+
+  document.getElementById("gateSummary").textContent = `${c.greenGates} / ${d.gates.length} зелёных`;
+  document.getElementById("gatesBody").innerHTML = d.gates.map((g, i) => `
+    <tr>
+      <td><strong>${i + 1}</strong></td>
+      <td><strong>${g.title}</strong></td>
+      <td>${g.doc}</td>
+      <td><span class="badge">${g.when}</span></td>
+      <td><button class="light-pill ${g.ok ? "green" : "red"}" onclick="toggleGate(${i})"><span class="dot"></span>${g.ok ? "ЗЕЛЁНЫЙ" : "КРАСНЫЙ — СТОП"}</button></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("pricingFields").innerHTML =
+    `<label class="f">База фиксации<select onchange="updateField('pricingMode', this.value, false)">
+      <option value="platts5" ${d.pricingMode === "platts5" ? "selected" : ""}>Platts (окно B/L)</option>
+      <option value="monthly" ${d.pricingMode === "monthly" ? "selected" : ""}>Среднемесячная</option>
+      <option value="ice" ${d.pricingMode === "ice" ? "selected" : ""}>ICE фьючерс</option>
+    </select></label>` +
+    inputHtml("Закупка, $/т", "buyPrice", d.buyPrice, "number", "0.5") +
+    inputHtml("Дифференциал, $/т", "diffPrice", d.diffPrice, "number", "0.5") +
+    inputHtml("Среднемесячная, $/т", "monthlyAvg", d.monthlyAvg, "number", "0.5") +
+    inputHtml("ICE фьючерс, $/т", "icePrice", d.icePrice, "number", "0.5") +
+    inputHtml("Фрахт CIF, $/т", "freight", d.freight, "number", "0.5") +
+    inputHtml("Страховка CIF, $/т", "insurance", d.insurance, "number", "0.1") +
+    inputHtml("Сборы SGS/порт/LC, $/т", "fees", d.fees, "number", "0.1");
+
+  const ptLabels = [d.contractDate.slice(5), "Laycan", d.blDate.slice(5), "Море", d.etaDate.slice(5), "После ETA", d.payDate.slice(5)];
+  document.getElementById("curveInputs").innerHTML = d.curve.map((v, idx) =>
+    `<label class="f">${ptLabels[idx]}<input type="number" step="0.5" value="${v}" onchange="activeDeal().curve[${idx}]=parseFloat(this.value)||0; saveState(); renderAll();"></label>`
+  ).join("");
+
+  const netCurve = d.curve.map(v => v + d.diffPrice - c.penalty);
+  const unhedgedCurve = netCurve.map(v => v - c.totalCost);
+  const ratio = d.volume > 0 ? d.swapVol / d.volume : 0;
+  const hedgedCurve = d.curve.map((v, i) => unhedgedCurve[i] + ratio * (d.swapEntry - v));
+  drawPriceChart(ptLabels, netCurve, c.totalCost);
+  drawPnlChart(ptLabels, unhedgedCurve, hedgedCurve);
+
+  document.getElementById("laytimeFields").innerHTML =
+    inputHtml("Разрешённый Laytime, ч", "allowedLaytimeHrs", d.allowedLaytimeHrs, "number", "1") +
+    inputHtml("Факт (NOR -> шланги), ч", "usedLaytimeHrs", d.usedLaytimeHrs, "number", "1") +
+    inputHtml("Ставка демереджа, $/сут", "demurrageDayUsd", d.demurrageDayUsd, "number", "500");
+  document.getElementById("laytimeSummary").innerHTML = `
+    <div class="kpi ${c.demurrageUsd > 0 ? "neg" : "pos"}">
+      <div class="k">Перерасход сталийного времени: ${c.demurrageHrs.toFixed(1)} ч</div>
+      <div class="v">Демередж: $${Math.round(c.demurrageUsd).toLocaleString("ru-RU")} ($${c.demurragePerMt.toFixed(2)}/т)</div>
+    </div>
+  `;
+
+  document.getElementById("routeFields").innerHTML =
+    inputHtml("Порт погрузки", "loadPort", d.loadPort) +
+    inputHtml("Порт выгрузки", "dischPort", d.dischPort) +
+    inputHtml("Дистанция, миль", "distanceNm", d.distanceNm, "number", "50") +
+    inputHtml("Скорость, узлов", "speedKn", d.speedKn, "number", "0.5") +
+    inputHtml("Прогресс рейса, %", "progressPct", d.progressPct, "range");
+  document.getElementById("svgLoadPort").textContent = d.loadPort;
+  document.getElementById("svgDischPort").textContent = d.dischPort;
+  const path = document.getElementById("routeDone");
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len;
+  path.style.strokeDashoffset = len * (1 - d.progressPct / 100);
+  const pt = path.getPointAtLength(len * (d.progressPct / 100));
+  document.getElementById("vesselMarker").setAttribute("transform", `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+  const remNm = Math.max(0, d.distanceNm * (1 - d.progressPct / 100));
+  const remH = remNm / Math.max(1, d.speedKn);
+  document.getElementById("cargoLocation").textContent = d.progressPct < 10 ? (d.portLoadClear ? "Налив у причала" : "СТОП налива") : (d.progressPct >= 95 ? "Выгрузка / рейд" : "В море на борту");
+  document.getElementById("remInfo").textContent = `${Math.round(remNm)} миль • ${Math.floor(remH / 24)} сут ${Math.round(remH % 24)} ч`;
+
+  document.getElementById("qualityFields").innerHTML =
+    inputHtml("Лимит серы, ppm", "sulfurLimit", d.sulfurLimit, "number", "0.5") +
+    inputHtml("Сера погрузка (B/L), ppm", "sulfurLoad", d.sulfurLoad, "number", "0.5") +
+    inputHtml("Сера выгрузка, ppm", "sulfurDisch", d.sulfurDisch, "number", "0.5") +
+    inputHtml("Лимит воды, %", "waterLimit", d.waterLimit, "number", "0.01") +
+    inputHtml("Вода погрузка, %", "waterLoad", d.waterLoad, "number", "0.01") +
+    inputHtml("Вода выгрузка, %", "waterDisch", d.waterDisch, "number", "0.01") +
+    inputHtml("Штраф off-spec, $/т", "penaltyRate", d.penaltyRate, "number", "0.5") +
+    inputHtml("Outturn расхождение, %", "outturnPct", d.outturnPct, "number", "0.05");
+  document.getElementById("qualitySummary").innerHTML = `<span class="light-pill ${c.offSpec ? "red" : "green"}"><span class="dot"></span>${c.offSpec ? `OFF-SPEC: штраф -$${c.penalty.toFixed(2)}/т` : "В СПЕЦИФИКАЦИИ"}</span>`;
+
+  document.getElementById("hedgeFields").innerHTML =
+    inputHtml("Объём свопа, т", "swapVol", d.swapVol, "number", "500") +
+    inputHtml("Цена входа свопа, $/т", "swapEntry", d.swapEntry, "number", "0.5") +
+    inputHtml("Текущая цена свопа, $/т", "swapNow", d.swapNow, "number", "0.5") +
+    inputHtml("Кредитный лимит, $", "creditLimit", d.creditLimit, "number", "500000");
+  document.getElementById("hedgeSummary").innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi"><div class="k">Покрытие свопом</div><div class="v">${Math.round(ratio * 100)}%</div></div>
+      <div class="kpi"><div class="k">Непокрытый объём</div><div class="v">${c.unhedged.toLocaleString("ru-RU")} т</div></div>
+      <div class="kpi ${c.swapPnl >= 0 ? "pos" : "neg"}"><div class="k">P&amp;L свопа</div><div class="v">${c.swapPnl >= 0 ? "+" : ""}$${Math.round(c.swapPnl).toLocaleString("ru-RU")}</div></div>
+      <div class="kpi ${c.notional <= d.creditLimit ? "pos" : "neg"}"><div class="k">Использование лимита</div><div class="v">${Math.round((c.notional / Math.max(1, d.creditLimit)) * 100)}%</div></div>
+    </div>
+  `;
+
+  const provAmt = d.volume * (c.indexPrice + d.diffPrice);
+  const finalAmt = c.effVol * c.netSell - c.demurrageUsd;
+  const trueUp = finalAmt - provAmt;
+  document.getElementById("invoiceTable").innerHTML = `
+    <table>
+      <thead><tr><th>Документ</th><th>Объём, т</th><th>Цена, $/т</th><th>Корректировки</th><th>Сумма, $</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Provisional Invoice (по B/L)</strong></td><td>${d.volume.toLocaleString("ru-RU")}</td><td>$${(c.indexPrice + d.diffPrice).toFixed(2)}</td><td>—</td><td><strong>$${Math.round(provAmt).toLocaleString("ru-RU")}</strong></td></tr>
+        <tr><td><strong>Final Invoice (после SGS Outturn)</strong></td><td>${Math.round(c.effVol).toLocaleString("ru-RU")}</td><td>$${c.netSell.toFixed(2)}</td><td>Демередж -$${Math.round(c.demurrageUsd).toLocaleString("ru-RU")}</td><td><strong>$${Math.round(finalAmt).toLocaleString("ru-RU")}</strong></td></tr>
+        <tr><td><strong>Сальдо доплаты / возврата (True-Up)</strong></td><td colspan="3">К расчёту по аккредитиву ${d.lcRef}</td><td><strong>${trueUp >= 0 ? "+" : ""}$${Math.round(trueUp).toLocaleString("ru-RU")}</strong></td></tr>
+      </tbody>
+    </table>
+  `;
+
+  renderAudit();
+}
+
+function renderAudit() {
+  document.getElementById("auditBody").innerHTML = app.audit.map(a =>
+    `<tr><td>${a.ts}</td><td><span class="badge">${a.role}</span></td><td>${a.msg}</td></tr>`
+  ).join("");
+}
+
+function drawPriceChart(labels, marketLine, breakeven) {
+  const svg = document.getElementById("priceGapSvg");
+  const W = 560, H = 220, padL = 48, padR = 16, padT = 18, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const all = marketLine.concat([breakeven]);
+  let minV = Math.min.apply(null, all) - 6;
+  let maxV = Math.max.apply(null, all) + 6;
+  if (maxV - minV < 12) { minV -= 6; maxV += 6; }
+  const xOf = i => padL + (plotW * i) / (labels.length - 1);
+  const yOf = v => padT + ((maxV - v) / (maxV - minV)) * plotH;
+  let out = "";
+  for (let g = 0; g <= 4; g++) {
+    const gv = minV + ((maxV - minV) * g) / 4;
+    const gy = yOf(gv).toFixed(1);
+    out += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1"/>`;
+    out += `<text x="${padL - 6}" y="${parseFloat(gy) + 4}" font-size="10" fill="#64748b" text-anchor="end">${Math.round(gv)}</text>`;
+  }
+  const yb = yOf(breakeven).toFixed(1);
+  out += `<line x1="${padL}" y1="${yb}" x2="${W - padR}" y2="${yb}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>`;
+  const pts = marketLine.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+  out += `<polyline points="${pts}" fill="none" stroke="#0284c7" stroke-width="2.5"/>`;
+  marketLine.forEach((v, i) => {
+    out += `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="4" fill="${v >= breakeven ? "#16a34a" : "#dc2626"}"/>`;
+    out += `<text x="${xOf(i).toFixed(1)}" y="${H - 10}" font-size="10" fill="#475569" text-anchor="middle">${labels[i]}</text>`;
+  });
+  svg.innerHTML = out;
+}
+
+function drawPnlChart(labels, unhedged, hedged) {
+  const svg = document.getElementById("pnlGapSvg");
+  const W = 560, H = 220, padL = 48, padR = 16, padT = 18, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const all = unhedged.concat(hedged, [0]);
+  let minV = Math.min.apply(null, all) - 5;
+  let maxV = Math.max.apply(null, all) + 5;
+  if (maxV - minV < 12) { minV -= 6; maxV += 6; }
+  const xOf = i => padL + (plotW * i) / (labels.length - 1);
+  const yOf = v => padT + ((maxV - v) / (maxV - minV)) * plotH;
+  let out = "";
+  const y0 = yOf(0).toFixed(1);
+  out += `<rect x="${padL}" y="${y0}" width="${plotW}" height="${Math.max(0, padT + plotH - parseFloat(y0)).toFixed(1)}" fill="rgba(220,38,38,0.08)"/>`;
+  out += `<line x1="${padL}" y1="${y0}" x2="${W - padR}" y2="${y0}" stroke="#475569" stroke-width="1.5"/>`;
+  out += `<polyline points="${unhedged.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#f97316" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+  out += `<polyline points="${hedged.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#15803d" stroke-width="2.6"/>`;
+  labels.forEach((lb, i) => {
+    out += `<text x="${xOf(i).toFixed(1)}" y="${H - 10}" font-size="10" fill="#475569" text-anchor="middle">${lb}</text>`;
+  });
+  svg.innerHTML = out;
+}
+
+renderAll();
+</script>
+</body>
+</html>
